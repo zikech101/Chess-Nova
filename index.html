@@ -2208,7 +2208,7 @@ const SBS='novaSupaSession';
 const sbEmail=u=>key(u)+'@'+SB_DOMAIN;
 const sbSess=()=>{try{return JSON.parse(localStorage.getItem(SBS)||'null')}catch(e){return null}};
 const sbSet=s=>{try{s?localStorage.setItem(SBS,JSON.stringify(s)):localStorage.removeItem(SBS)}catch(e){}};
-async function sbFetch(path,opt,token){opt=opt||{};const h=Object.assign({apikey:SB_KEY,'Content-Type':'application/json'},opt.headers||{});h.Authorization='Bearer '+(token||SB_KEY);
+async function sbFetch(path,opt,token){opt=opt||{};const h=Object.assign({apikey:SB_KEY,'Content-Type':'application/json'},opt.headers||{});if(token)h.Authorization='Bearer '+token;  /* the publishable key is not a login token, so only send Authorization once someone is signed in */
  const r=await fetch(SB_URL+path,{method:opt.method||'GET',headers:h,body:opt.body?JSON.stringify(opt.body):undefined});
  let j=null;try{j=await r.json()}catch(e){}return{ok:r.ok,status:r.status,json:j}}
 function sbKeep(j){const s={at:j.access_token,rt:j.refresh_token,exp:Date.now()+(j.expires_in||3600)*1000-30000,uid:j.user&&j.user.id};sbSet(s);return s}
@@ -2219,7 +2219,7 @@ async function sbToken(){let s=sbSess();if(!s)return null;if(Date.now()<s.exp)re
 const sbAcct=p=>({username:p.username,profile:{name:p.name||p.username,pc:p.pc||'n',col:p.col||'#81b64c',bio:p.bio||''},created:Date.parse(p.created_at)||Date.now()});
 async function sbProfile(uid,token){const r=await sbFetch('/rest/v1/profiles?select=*&id=eq.'+encodeURIComponent(uid),{},token);if(!r.ok||!r.json||!r.json[0])throw new Error('noprofile');return sbAcct(r.json[0])}
 const Supa={name:'supabase',
- async exists(u){const pat=u.replace(/[\\%_]/g,'\\$&'),r=await sbFetch('/rest/v1/profiles?select=id&limit=1&username=ilike.'+encodeURIComponent(pat));if(!r.ok)throw new Error('net');return r.json.length>0},
+ async exists(u){const pat=u.replace(/[\\%_]/g,'\\$&'),r=await sbFetch('/rest/v1/profiles?select=id&limit=1&username=ilike.'+encodeURIComponent(pat));if(!r.ok){console.warn('Supabase check failed',r.status,r.json);throw new Error('net')}return r.json.length>0},
  async create(u,pw,prof){const r=await sbFetch('/auth/v1/signup',{method:'POST',body:{email:sbEmail(u),password:pw}});
   if(!r.ok){const m=JSON.stringify(r.json||{}).toLowerCase();if(r.status===422&&(m.indexOf('already')>=0||m.indexOf('exists')>=0))throw new Error('taken');throw new Error('signup')}
   if(!r.json||!r.json.access_token)throw new Error('confirm');
