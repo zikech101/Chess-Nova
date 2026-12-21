@@ -454,6 +454,43 @@ body.online .tabs,body.online .setup,body.online .act[onclick="newGame()"],body.
 .pfgrid .w b{color:#9bd761}.pfgrid .l b{color:#ff7b7b}
 #pfCv{width:100%;height:190px;background:#0009;border-radius:12px;box-shadow:inset 0 2px 6px #000b;display:block}
 .pftot{font-size:12px;color:#8a90a0;font-weight:700}
+/* ===== Friends ===== */
+.mfriends{right:72px}.mfriends:hover{transform:translateY(-2px)}.mfriends:active{transform:translateY(3px)}
+.mfriends svg,.frbtn svg{display:block;margin:auto;fill:currentColor}.mfriends svg{width:25px;height:25px}.frbtn svg{width:19px;height:19px}
+.hbtn.frbtn:hover{transform:translateY(-2px)}
+.fbadge{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#e5484d;color:#fff;font:800 11px/18px system-ui,sans-serif;text-align:center;box-shadow:0 0 0 2px #1d1e23,0 0 10px #e5484d;display:none;animation:fbp 1.6s ease-in-out infinite}
+.fbadge.on{display:block}.hbtn.frbtn{position:relative}
+@keyframes fbp{50%{transform:scale(1.18)}}
+#friends{position:fixed;inset:0;z-index:210;display:none;align-items:center;justify-content:center;background:#05060acc;backdrop-filter:blur(5px);padding:14px}
+#friends.show{display:flex}#friends.show .fbox{animation:popin .45s cubic-bezier(.2,1.4,.4,1)}
+.fbox{width:min(560px,100%);height:min(680px,90vh);display:flex;flex-direction:column;background:linear-gradient(#2c2e35,#1d1e23);border:1px solid #ffffff1c;border-radius:22px;box-shadow:0 30px 80px #000c,0 0 0 1px #0008;color:#fff;overflow:hidden}
+.fbox .shead h2{display:flex;align-items:center;gap:10px}.fbox .shead svg{width:24px;height:24px;fill:#b9bec9}
+.ftabs{display:flex;gap:6px;padding:10px 14px 0}
+.ftabs button{flex:1;position:relative;border:0;border-radius:12px 12px 0 0;padding:11px 6px;font:800 13px inherit;font-family:inherit;color:#aeb3bf;background:#ffffff0a;cursor:pointer;transition:background .2s,color .2s}
+.ftabs button.on{background:#ffffff1c;color:#fff;box-shadow:inset 0 -3px 0 #81b64c}
+.ftabs i{display:none;margin-left:6px;min-width:17px;padding:0 5px;border-radius:9px;background:#e5484d;font:800 11px/17px system-ui;font-style:normal;color:#fff}.ftabs i.on{display:inline-block}
+#frBody{flex:1;overflow-y:auto;padding:14px 16px 18px;background:#ffffff06}
+.frmsg{min-height:20px;margin:0 0 8px;font-size:13px;font-weight:700;color:#9ad06a}.frmsg.bad{color:#ff8a80}
+.frrow3{display:flex;gap:8px;margin-bottom:10px}
+.frrow3 input,.frrow3 select{flex:1;min-width:0;border:1px solid #ffffff22;border-radius:12px;background:#15161b;color:#fff;font:600 14px inherit;font-family:inherit;padding:11px 13px;outline:0}
+.frrow3 input:focus,.frrow3 select:focus{border-color:#81b64c}.frrow3 select{flex:0 0 auto}
+.frb{border:0;border-radius:11px;padding:10px 14px;font:800 13px inherit;font-family:inherit;color:#fff;cursor:pointer;background:linear-gradient(#6a9a3a,#4b7a28);box-shadow:0 3px 0 #2c4a17;white-space:nowrap}
+.frb:active{transform:translateY(2px);box-shadow:0 1px 0 #2c4a17}.frb.g{background:linear-gradient(#60646f,#3a3d45);box-shadow:0 3px 0 #1d1f24}.frb.r{background:linear-gradient(#c2453f,#8f2b27);box-shadow:0 3px 0 #561716}
+.frb.s{padding:8px 11px;font-size:12px}
+.frsub{margin:16px 0 8px;font:800 11px inherit;font-family:inherit;letter-spacing:.12em;text-transform:uppercase;color:#8f95a3}
+.frlist{display:flex;flex-direction:column;gap:8px}
+.frrow{display:flex;align-items:center;gap:11px;padding:9px 11px;border-radius:14px;background:#ffffff0d;border:1px solid #ffffff10;animation:fin .35s ease both}
+@keyframes fin{from{opacity:0;transform:translateY(6px)}}
+.frrow .nvav{flex:none}.frinfo{flex:1;min-width:0}.frinfo b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.frinfo em{display:block;font-style:normal;font-size:12px;color:#9ba1ae}
+.frdot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#5b606b;margin-right:6px}.frdot.on{background:#5fd35f;box-shadow:0 0 8px #5fd35f}
+.fract{display:flex;gap:6px;flex:none}
+.frempty{text-align:center;color:#8f95a3;font-size:13px;padding:26px 10px;line-height:1.5}
+.frsetup{padding:14px;border-radius:14px;background:#e5a53a22;border:1px solid #e5a53a66;color:#ffd78a;font-size:13px;line-height:1.5}
+#frPop{position:fixed;left:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:205;display:flex;flex-direction:column;gap:10px;width:min(340px,calc(100vw - 28px));pointer-events:none}
+.frpop{pointer-events:auto;display:flex;align-items:center;gap:11px;padding:11px 12px;border-radius:16px;color:#fff;background:linear-gradient(135deg,#2e3a24,#1b1d22 70%);border:1.5px solid #81b64c;box-shadow:0 12px 30px #000b,0 0 22px #81b64c55;animation:frIn .45s cubic-bezier(.2,1.2,.3,1) both}
+@keyframes frIn{from{opacity:0;transform:translateX(-50px) scale(.9)}}
+.frpop .frinfo b{font-size:13px}.frpop .frinfo em{font-size:12px;color:#cfd6c0}
+@media(max-width:520px){.mfriends{right:64px}.frrow{padding:8px}.fract .frb{padding:8px 9px}}
 </style>
 </head>
 <body>
@@ -706,6 +743,12 @@ if(typeof self!=='undefined'&&typeof self.postMessage==='function'&&typeof windo
 if(typeof module!=='undefined')module.exports={analyze:analyze,classify:classify,winPct:winPct,mateIn:mateIn};
 
 </script>
+<div id="friends"><div class="fbox" role="dialog" aria-label="Friends">
+ <div class="shead"><h2><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.4"/><path d="M2.5 19c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6z"/><circle cx="17.2" cy="9" r="2.6" opacity=".75"/><path d="M16 13.2c3 .1 5.5 1.9 5.5 5.3h-3.9c0-2-.5-3.9-1.6-5.3z" opacity=".75"/></svg>Friends</h2><button class="sx" id="frX" aria-label="Close friends">✕</button></div>
+ <div class="ftabs" id="frTabs"><button data-t="friends" class="on">Friends</button><button data-t="requests">Requests<i id="frReqN"></i></button><button data-t="recent">Recent</button></div>
+ <div id="frBody"></div>
+</div></div>
+<div id="frPop"></div>
 <div id="settings"><div class="sbox" role="dialog" aria-label="Settings">
  <div class="shead"><h2>⚙ Settings</h2><button class="sx" onclick="closeSettings()" aria-label="Close settings">✕</button></div>
  <div class="sbody">
@@ -771,6 +814,7 @@ if(typeof module!=='undefined')module.exports={analyze:analyze,classify:classify
   <button class="b3d" id="setReset">Reset to defaults</button>
  </div></div></div>
 <div id="menu" class="in">
+ <button class="mgear mfriends" id="mFriends" data-friends aria-label="Friends" title="Friends"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.4"/><path d="M2.5 19c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6z"/><circle cx="17.2" cy="9" r="2.6" opacity=".75"/><path d="M16 13.2c3 .1 5.5 1.9 5.5 5.3h-3.9c0-2-.5-3.9-1.6-5.3z" opacity=".75"/></svg></button>
  <button class="mgear" id="mGear" aria-label="Settings">⚙</button>
  <canvas id="pv"></canvas><div class="mfade"></div><canvas id="stars"></canvas>
  <div class="mleft">
@@ -814,7 +858,8 @@ if(typeof module!=='undefined')module.exports={analyze:analyze,classify:classify
  <div class="topright">
   <button class="hbtn" onclick="showMenu()" aria-label="Main menu">☰ <span>Menu</span></button>
   <div class="vseg" id="vseg"><button id="vw2" class="on" onclick="setView('2d')">2D</button><button id="vw3" onclick="setView('3d')">3D</button></div>
-  <button class="hbtn gearbtn" onclick="openSettings()" aria-label="Settings">⚙</button>
+  <button class="hbtn gearbtn frbtn" data-friends aria-label="Friends" title="Friends"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.4"/><path d="M2.5 19c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6z"/><circle cx="17.2" cy="9" r="2.6" opacity=".75"/><path d="M16 13.2c3 .1 5.5 1.9 5.5 5.3h-3.9c0-2-.5-3.9-1.6-5.3z" opacity=".75"/></svg></button>
+   <button class="hbtn gearbtn" onclick="openSettings()" aria-label="Settings">⚙</button>
  </div>
 </header>
 <main>
@@ -2529,6 +2574,7 @@ function stopSearch(){st.queueing=false;hideMM()}
 $('olStart').onclick=startSearch;
 $('mmCancel').onclick=()=>{send({t:'queue_cancel'});stopSearch()};
 function foundMatch(g){
+  try{NovaFriends.seen(g)}catch(e){}
   st.queueing=false;st.found=g;clearInterval(mmTick);
   const me=g.you==='w'?g.white:g.black,op=g.you==='w'?g.black:g.white,d=Math.abs(me.rating-op.rating);
   $('mmVs').innerHTML='<div class="mmp">'+av(me.profile,56)+'<b>'+esc(me.name)+'</b><em>'+me.rating+'</em></div><div class="mmx">VS</div><div class="mmp">'+av(op.profile,56)+'<b>'+esc(op.name)+'</b><em>'+op.rating+'</em></div>';
@@ -2542,6 +2588,7 @@ function names(g){
   $('whiteName').textContent=g.white.name+' ('+g.white.rating+')';$('blackName').textContent=g.black.name+' ('+g.black.rating+')';
   $('levelLabel').textContent=CN[g.cat]+' · '+fmtTC(g.tc)}
 function enterGame(g){
+  try{NovaFriends.seen(g)}catch(e){}
   clearTimeout(st.foundT);st.foundT=0;st.found=null;hideMM();
   st.g=g;st.over=false;st.moveQ=[];st.pumping=false;st.superseded=false;
   document.body.classList.add('online');document.body.classList.remove('onover');
@@ -2607,6 +2654,7 @@ $('drawBtn').onclick=offerDraw;$('onNew').onclick=()=>again();
 const WHY={checkmate:'by checkmate',resignation:'by resignation',timeout:'on time',abandonment:'— opponent left the game',stalemate:'by stalemate',repetition:'by repetition',insufficient:'insufficient material',fiftymove:'50-move rule',agreement:'by agreement',timeout_insufficient:'time ran out but no mating material',
   first_move_timeout:'no first move was played',abort:'game aborted',abandoned:'a player left before the game began',both_disconnected:'both players disconnected',abort_early:'ended before both sides moved — no rating change'};
 function onOver(m){
+  try{NovaFriends.over(m)}catch(e){}
   if(st.foundT&&st.found&&st.found.id===m.gid){clearTimeout(st.foundT);st.foundT=0;const f=st.found;st.found=null;enterGame(f)}
   st.me=m.me;renderRates();send({t:'ack_result'});
   if(st.g&&st.g.id===m.gid){if(!st.over)settleThenFinish(m,0)}
@@ -2821,5 +2869,113 @@ chipUpd();
 })();
 })();
 </script>
+<script>
+/* ===== Chess Nova friends: add friends, send game requests, recent players ===== */
+(function(){
+const NA=()=>window.NovaAuth,$=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const S={tab:'friends',friends:[],inF:[],outF:[],invIn:[],invOut:[],setup:null,open:false,msg:'',bad:false,tc:'600|0',dismissed:new Set(),seenInv:new Set(),seenF:new Set(),handled:new Set(),first:true,busy:false};
+const TC=[['60|0','1+0 Bullet'],['180|0','3+0 Blitz'],['300|0','5+0 Blitz'],['600|0','10+0 Rapid'],['900|10','15+10 Rapid']];
+const tcl=(b,i)=>{const m=b>=60?(b/60)+'':(b+'s');return m+'+'+i};
+const ERR={not_found:'No player with that username.',self:'That’s you!',already:'You’re already friends.',pending:'Request already sent.',bad_time:'Pick a different time control.',gone:'That request has expired.',auth:'Please sign in first.',game_setup:'Friend games need one more database step (see friends.sql, step 2).'};
+const rec=()=>{try{return JSON.parse(localStorage.getItem('novaRecent')||'[]')}catch(e){return[]}};
+const saveRec=a=>{try{localStorage.setItem('novaRecent',JSON.stringify(a.slice(0,25)))}catch(e){}};
+const rpc=(fn,a)=>NA().rpc(fn,a||{});
+const me=()=>NA()&&NA().user;
+const av=(p,s)=>{try{return NA().av({pc:p.pc||'n',col:p.col||'#81b64c'},s)}catch(e){return'<span class="nvav" style="width:'+s+'px;height:'+s+'px"></span>'}};
+const click=()=>{try{sfx('click')}catch(e){}};
+const ago=t=>{const s=(Date.now()-t)/1000;return s<60?'just now':s<3600?Math.floor(s/60)+' min ago':s<86400?Math.floor(s/3600)+' h ago':Math.floor(s/86400)+' d ago'};
+const isFriend=u=>S.friends.some(f=>f.username.toLowerCase()===String(u).toLowerCase());
+function say(m,bad){S.msg=m;S.bad=!!bad;if(S.open){const e=$('frMsg');if(e){e.textContent=m;e.className='frmsg'+(bad?' bad':'')}}else if(m){try{toast(m,bad?'#ff8a80':'#9ad06a')}catch(e){}}
+ clearTimeout(say.t);say.t=setTimeout(()=>{S.msg='';const e=$('frMsg');if(e)e.textContent=''},4500)}
+/* ---------- badges on the two friends buttons ---------- */
+function badge(){const n=S.inF.length+S.invIn.filter(i=>!S.dismissed.has(i.id)).length;
+ document.querySelectorAll('.fbadge').forEach(b=>{b.textContent=n;b.classList.toggle('on',n>0)});
+ const t=$('frReqN');if(t){t.textContent=n;t.classList.toggle('on',n>0)}}
+/* ---------- loading ---------- */
+async function load(){if(!me()||S.busy)return;S.busy=true;
+ try{const f=await rpc('nova_friends_list'),i=await rpc('nova_invite_list');S.setup=true;
+  if(f&&f.ok){S.friends=f.friends||[];S.inF=f.incoming||[];S.outF=f.outgoing||[]}
+  if(i&&i.ok){S.invIn=i.incoming||[];S.invOut=i.outgoing||[]}
+  news()}
+ catch(e){const m=String(e&&e.message||e);if(/function|404|schema cache|does not exist/i.test(m))S.setup=false}
+ S.busy=false;badge();pops();if(S.open)render()}
+function news(){
+ for(const f of S.inF){if(!S.seenF.has(f.username)){S.seenF.add(f.username);if(!S.first)say(f.name+' sent you a friend request',false)}}
+ for(const i of S.invIn){S.seenInv.add(i.id)}
+ for(const o of S.invOut){if(o.status==='accepted'&&o.game_id&&!S.handled.has(o.id)){S.handled.add(o.id);rpc('nova_invite_ack',{p_id:o.id}).catch(()=>{});say(o.name+' accepted — starting your game!',false);setTimeout(startGame,700)}
+  else if(o.status==='declined'&&!S.handled.has(o.id)){S.handled.add(o.id);rpc('nova_invite_ack',{p_id:o.id}).catch(()=>{});say(o.name+' declined your game request',true)}}
+ S.first=false}
+/* ---------- popups for incoming game requests ---------- */
+function pops(){const box=$('frPop');if(!box)return;const want=S.invIn.filter(i=>!S.dismissed.has(i.id)&&!S.open);
+ box.querySelectorAll('.frpop').forEach(e=>{if(!want.some(i=>'p'+i.id===e.id))e.remove()});
+ want.forEach(i=>{if($('p'+i.id))return;const e=document.createElement('div');e.className='frpop';e.id='p'+i.id;
+  e.innerHTML=av(i,40)+'<div class="frinfo"><b>'+esc(i.name)+' wants to play</b><em>'+tcl(i.base,i.inc)+' · tap to answer</em></div><div class="fract"><button class="frb s" data-a="inv-yes" data-id="'+i.id+'">Accept</button><button class="frb s g" data-a="inv-no" data-id="'+i.id+'">✕</button></div>';
+  box.appendChild(e);try{sfx('check')}catch(x){}})}
+/* ---------- actions ---------- */
+async function act(fn,a,ok){try{const r=await rpc(fn,a);if(r&&r.ok===false){say(ERR[r.error]||('Something went wrong ('+(r.error||'error')+')'),true);return r}if(ok)say(typeof ok==='function'?ok(r):ok,false);await load();return r}catch(e){say('Couldn’t reach the server.',true);return null}}
+const addFriend=u=>u&&act('nova_friend_request',{p_username:u},r=>r&&r.state==='friends'?'You’re now friends with '+u+'!':'Friend request sent to '+u);
+const invite=(u,tc)=>{if(!u)return;const p=(tc||S.tc).split('|');return act('nova_invite_send',{p_username:u,p_base:+p[0],p_inc:+p[1]},'Game request sent to '+u+' — waiting for them to accept')};
+async function answerInv(id,yes){S.dismissed.add(id);pops();badge();
+ const r=await act('nova_invite_respond',{p_id:id,p_accept:yes},null);if(yes&&r&&r.ok){say('Starting your game…',false);setTimeout(startGame,500)}else if(r&&r.ok&&!yes)say('Request declined',false)}
+function startGame(){close();const b=$('mOnline');if(b)b.click()}
+/* ---------- panel ---------- */
+function open(){if(!me()){try{NA().showAuth()}catch(e){}return}
+ S.open=true;$('friends').classList.add('show');pops();render();load();try{sfx('click')}catch(e){}}
+function close(){S.open=false;$('friends').classList.remove('show');pops()}
+const row=(p,sub,btns,dot)=>'<div class="frrow">'+av(p,40)+'<div class="frinfo"><b>'+esc(p.name||p.username)+'</b><em>'+(dot!=null?'<span class="frdot'+(dot?' on':'')+'"></span>':'')+sub+'</em></div><div class="fract">'+btns+'</div></div>';
+const B=(a,u,t,c,id)=>'<button class="frb s '+(c||'')+'" data-a="'+a+'" data-u="'+esc(u||'')+'"'+(id!=null?' data-id="'+id+'"':'')+'>'+t+'</button>';
+function render(){const body=$('frBody');if(!body)return;
+ const keep={};['frAdd','frCh'].forEach(id=>{const e=$(id);if(e)keep[id]={v:e.value,f:document.activeElement===e,s:e.selectionStart}});
+ document.querySelectorAll('#frTabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===S.tab));
+ let h='<div class="frmsg'+(S.bad?' bad':'')+'" id="frMsg">'+esc(S.msg)+'</div>';
+ if(S.setup===false){h+='<div class="frsetup"><b>Friends aren’t switched on yet.</b><br>The server needs the friends tables once: open <i>Supabase → SQL Editor</i>, paste in <b>friends.sql</b> and press Run, then reopen this panel.</div>';body.innerHTML=h;return}
+ if(S.tab==='friends'){
+  h+='<div class="frrow3"><input id="frAdd" placeholder="Add a friend by username" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="frb" data-a="add">Add friend</button></div>';
+  h+='<div class="frsub">Send a game request</div><div class="frrow3"><input id="frCh" placeholder="Username to challenge" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false"><select id="frTc">'+TC.map(t=>'<option value="'+t[0]+'"'+(t[0]===S.tc?' selected':'')+'>'+t[1]+'</option>').join('')+'</select><button class="frb" data-a="ch">Request</button></div>';
+  h+='<div class="frsub">Your friends · '+S.friends.length+'</div>';
+  h+=S.friends.length?'<div class="frlist">'+S.friends.map(f=>row(f,f.online?'Online now':'Offline',B('inv',f.username,'⚔ Play',''),f.online)).join('')+'</div>':'<div class="frempty">No friends yet.<br>Add someone by username above, or from the Recent tab.</div>';
+ }else if(S.tab==='requests'){
+  h+='<div class="frsub">Game requests for you</div>'+(S.invIn.length?'<div class="frlist">'+S.invIn.map(i=>row(i,tcl(i.base,i.inc)+' game',B('inv-yes','','Accept','',i.id)+B('inv-no','','Decline','g',i.id))).join('')+'</div>':'<div class="frempty">No game requests right now.</div>');
+  h+='<div class="frsub">Friend requests for you</div>'+(S.inF.length?'<div class="frlist">'+S.inF.map(f=>row(f,'wants to be friends',B('f-yes',f.username,'Accept')+B('f-no',f.username,'Decline','g'))).join('')+'</div>':'<div class="frempty">No friend requests.</div>');
+  if(S.invOut.length||S.outF.length){h+='<div class="frsub">Waiting on</div><div class="frlist">'+S.invOut.filter(o=>o.status==='pending').map(o=>row(o,'game request · '+tcl(o.base,o.inc),B('inv-cancel','','Cancel','r',o.id))).join('')+S.outF.map(f=>row(f,'friend request sent','')).join('')+'</div>'}
+ }else{
+  const r=rec();h+='<div class="frsub">Players you’ve met</div>'+(r.length?'<div class="frlist">'+r.map(p=>row(p,(p.res?p.res+' · ':'')+(p.rating?p.rating+' · ':'')+ago(p.t),(isFriend(p.u)?'':B('add',p.u,'+ Friend','g'))+B('inv',p.u,'⚔','')) ).join('')+'</div>':'<div class="frempty">Play an online game and your opponents will show up here.</div>')}
+ body.innerHTML=h;
+ ['frAdd','frCh'].forEach(id=>{const e=$(id),k=keep[id];if(e&&k){e.value=k.v;if(k.f){e.focus();try{e.setSelectionRange(k.s,k.s)}catch(x){}}}});
+ const tc=$('frTc');if(tc)tc.onchange=()=>{S.tc=tc.value}}
+function ev(e){const b=e.target.closest('[data-a]');if(!b)return;click();const a=b.dataset.a,u=b.dataset.u,id=b.dataset.id?Number(b.dataset.id):null;
+ if(a==='add'){const v=(u||($('frAdd')||{}).value||'').trim();if(!v)return say('Type a username first.',true);addFriend(v).then(()=>{const e=$('frAdd');if(e&&!u)e.value=''})}
+ else if(a==='ch'){const v=(($('frCh')||{}).value||'').trim();if(!v)return say('Type a username first.',true);invite(v).then(()=>{const e=$('frCh');if(e)e.value=''})}
+ else if(a==='inv')invite(u)
+ else if(a==='inv-yes')answerInv(id,true);else if(a==='inv-no')answerInv(id,false);
+ else if(a==='inv-cancel')act('nova_invite_cancel',{p_id:id},'Request cancelled');
+ else if(a==='f-yes')act('nova_friend_respond',{p_username:u,p_accept:true},'You’re now friends with '+u+'!');
+ else if(a==='f-no')act('nova_friend_respond',{p_username:u,p_accept:false},null)}
+$('frBody').addEventListener('click',ev);$('frPop').addEventListener('click',ev);
+$('frBody').addEventListener('keydown',e=>{if(e.key!=='Enter')return;
+ if(e.target.id==='frAdd'){const v=e.target.value.trim();if(v)addFriend(v).then(()=>{e.target.value=''})}else if(e.target.id==='frCh'){const v=e.target.value.trim();if(v)invite(v).then(()=>{e.target.value=''})}});
+$('frTabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.tab=b.dataset.t;click();render()};
+$('frX').onclick=close;$('friends').addEventListener('mousedown',e=>{if(e.target.id==='friends')close()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.open)close()});
+/* ---------- buttons ---------- */
+document.querySelectorAll('[data-friends]').forEach(b=>{const s=document.createElement('span');s.className='fbadge';b.appendChild(s);b.addEventListener('click',open)});
+window.openFriends=open;
+/* ---------- recent players (recorded when an online game starts or ends) ---------- */
+window.NovaFriends={
+ seen(g){try{const op=g.you==='w'?g.black:g.white;if(!op||!op.name)return;const r=rec();if(r.some(x=>x.gid===g.id))return;
+  const p=op.profile||{};r.unshift({gid:g.id,u:op.username||op.name,name:op.name,pc:p.pc,col:p.col,rating:op.rating,t:Date.now(),res:''});
+  saveRec(r.filter((x,i)=>r.findIndex(y=>y.u===x.u)===i))}catch(e){}},
+ over(m){try{const mine=m.you,res=m.result,out=res==='aborted'?'Aborted':res==='1/2-1/2'?'Draw':((res==='1-0')===(mine==='w'))?'Win':'Loss';
+  const op=mine==='w'?m.black:m.white,r=rec(),x=r.find(y=>y.name===(op&&op.name)&&!y.res);if(x){x.res=out;saveRec(r)}}catch(e){}}};
+/* ---------- polling and presence ---------- */
+function tick(){if(!document.hidden&&me())load()}
+setInterval(tick,6000);
+setInterval(()=>{if(!document.hidden&&me())rpc('nova_friends_ping').catch(()=>{})},40000);
+setTimeout(()=>{if(me()){rpc('nova_friends_ping').catch(()=>{});load()}},2500);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});
+})();
+</script>
+
 </body>
 </html>
