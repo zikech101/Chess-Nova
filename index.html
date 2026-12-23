@@ -2718,7 +2718,7 @@ async function openOnline(){
   if(!n.user){st.wantOnline=true;n.showAuth();return}
   showScr('sOnline');renderRates();setStat('Connecting…','');
   const ok=await probe();if(ok&&!st.user)await authServer();
-  renderRates();setStat()}
+  renderRates();setStat();if(st.g&&!st.over)hideMenu()}
 $('mOnline').disabled=false;$('mOnline').innerHTML='🌐 Play Online';$('mOnline').onclick=openOnline;
 $('olRates').onclick=e=>{const c=e.target.closest('.olr');if(!c)return;showProfile(c.dataset.c)};
 $('olProf').onclick=()=>showProfile(curCat());
@@ -2780,7 +2780,7 @@ function names(g){
 function enterGame(g){
   try{NovaFriends.seen(g)}catch(e){}
   clearTimeout(st.foundT);st.foundT=0;st.found=null;hideMM();
-  st.g=g;st.over=false;st.moveQ=[];st.pumping=false;st.superseded=false;
+  st.g=g;st.over=false;st.moveQ=[];st.pumping=false;st.superseded=false;try{hideMenu()}catch(e){}
   document.body.classList.add('online');document.body.classList.remove('onover');
   barOff();
   mode='online';
@@ -2788,7 +2788,7 @@ function enterGame(g){
   mode='online';human=g.you;flipped=g.you==='b';
   for(const mv of g.moves){try{game.move({from:mv[0],to:mv[1],promotion:mv[2]})}catch(e){}}
   const h=game.history({verbose:true});lastMove=h.length?{from:h[h.length-1].from,to:h[h.length-1].to}:null;
-  gameEnded=false;names(g);
+  gameEnded=false;try{names(g)}catch(e){console.warn(e)}
   $('overlay').classList.remove('show');
   hideMenu();
   render();if(view3&&G.ready)try{rebuild3(false)}catch(e){}
