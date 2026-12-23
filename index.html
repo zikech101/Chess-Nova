@@ -2717,7 +2717,7 @@ async function openOnline(){
   const n=NA();
   if(!n.user){st.wantOnline=true;n.showAuth();return}
   showScr('sOnline');renderRates();setStat('Connecting…','');
-  const ok=await probe();if(ok&&!st.user)await authServer();
+  const ok=await probe();if(ok)await authServer();   // always re-check: a friend game may have just been created for us
   renderRates();setStat();if(st.g&&!st.over)hideMenu()}
 $('mOnline').disabled=false;$('mOnline').innerHTML='🌐 Play Online';$('mOnline').onclick=openOnline;
 $('olRates').onclick=e=>{const c=e.target.closest('.olr');if(!c)return;showProfile(c.dataset.c)};
