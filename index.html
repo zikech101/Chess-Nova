@@ -3832,25 +3832,32 @@ const full=['setoption name Skill Level value 20'];
 function strengthOff(){const c=[];if(S.elo)c.push('setoption name UCI_LimitStrength value false');if(S.skill)c.push('setoption name Skill Level value 20');return c}
 
 /* ---- move ratings: replace the built-in scores with Stockfish scores, keep everything else ---- */
-async function enhance(job,res){
- const fen=job.fen,pu=job.move.from+job.move.to+(job.move.promo||''),T=job.human?1000:700;
+async function sfLines(job){
+ const fen=job.fen,pu=job.move.from+job.move.to+(job.move.promo||''),T=job.human?450:350;
  const a=await run(strengthOff().concat(['setoption name MultiPV value 3','position fen '+fen]),'go movetime '+T,T,false);
  if(!a||!a.lines.length)return null;
  const L=a.lines;let idx=L.findIndex(x=>x.uci===pu),p=L[idx];
- if(!p){const b=await run(strengthOff().concat(['setoption name MultiPV value 1','position fen '+fen]),'go movetime '+Math.round(T*.6)+' searchmoves '+pu,T,false);
+ if(!p){const b=await run(strengthOff().concat(['setoption name MultiPV value 1','position fen '+fen]),'go movetime 300 searchmoves '+pu,300,false);
   if(!b||!b.lines.length)return null;p=b.lines[0];idx=3}
- const out=Object.assign({},res);
+ return{L,p,idx}}
+function merge(res,d){
+ const L=d.L,p=d.p,out=Object.assign({},res);
  out.best={m:toM(L[0].uci),sc:L[0].sc};
  out.second=L[1]?{m:toM(L[1].uci),sc:L[1].sc}:null;
  out.top3=L.slice(0,3).map(x=>({m:toM(x.uci),sc:x.sc}));
- out.mine={sc:p.sc,rank:idx};
+ out.mine={sc:p.sc,rank:d.idx};
  out.reply=p.pv&&p.pv[1]?{m:toM(p.pv[1]),sc:-p.sc}:null;
  out.depth=Math.max(L[0].d,p.d);out.ver=p.sc;out.sf=true;S.last=out;
  return out}
+/* Stockfish starts the moment the move is made, in parallel with the built-in engine */
+const qa=window.queueAnalysis;
+window.queueAnalysis=function(job){
+ if(CFG.sf&&S.state==='ready'&&!job.sfP){job.sfP=sfLines(job).catch(()=>null);job.opts={timeMs:250,maxDepth:4,verify:false}}
+ return qa.apply(this,arguments)};
 const fj=window.finishJob;
 window.finishJob=function(job,res){
- if(res&&CFG.sf&&S.state==='ready'&&!job.sfDone&&job.gen===engGen){job.sfDone=true;
-  enhance(job,res).then(r=>fj(job,r||res),()=>fj(job,res));return}
+ if(res&&job.sfP&&!job.sfDone){job.sfDone=true;
+  job.sfP.then(d=>fj(job,d?merge(res,d):res),()=>fj(job,res));return}
  return fj(job,res)};
 
 /* ---- computer opponent ---- */
@@ -3874,7 +3881,7 @@ window.computerMove=function(){
  else if(S.skill)cmds.push('setoption name Skill Level value '+Math.round(k*20));
  cmds.push('position fen '+game.fen());
  S.thinking=true;if(story)NS.thinking=true;
- run(cmds,'go movetime '+ms,ms,true).then(r=>{
+ run(cmds,'go movetime '+ms,ms,false).then(r=>{
   const wait=Math.max(0,minT-(Date.now()-t0));
   setTimeout(()=>{S.thinking=false;if(story)NS.thinking=false;
    if(gameEnded||mode!=='computer'||game.history().length!==g0||game.turn()===human)return;
