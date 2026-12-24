@@ -3799,10 +3799,10 @@ function boot(){
  if(!CFG.sf){setState('off');return}
  setState('loading');
  try{W=new Worker('stockfish.js')}catch(e){fail('This browser blocked the engine');return}
- W.onerror=()=>fail('stockfish.js was not found next to index.html');
- W.onmessage=e=>{const d=e.data;line(typeof d==='string'?d:(d&&d.data)||'')};
- send('uci');
- loadT=setTimeout(()=>{if(S.state==='loading')fail('The engine did not start in time')},15000)}
+ W.onerror=e=>fail(e&&e.message?'Engine error: '+e.message:'stockfish.js was not found next to index.html');
+ S.seen=[];W.onmessage=e=>{const d=e.data,l=typeof d==='string'?d:(d&&typeof d.data==='string'?d.data:(d&&typeof d==='object'?JSON.stringify(d).slice(0,80):String(d)));if(S.seen.length<3)S.seen.push(String(l).slice(0,60));line(l)};
+ send('uci');let n=0;const iv=setInterval(()=>{if(S.state!=='loading'||!W){clearInterval(iv);return}if(++n%1===0)send('uci')},2000);
+ loadT=setTimeout(()=>{clearInterval(iv);fail(S.seen.length?'The engine answered but not as expected: '+S.seen.join(' | '):'The engine never answered')},30000)}
 function sc(kind,v){v=+v;if(kind==='cp')return Math.max(-2900,Math.min(2900,v));
  return v>0?MATEV-2*v+1:-(MATEV-2*(-v)+1)}
 function line(l){
@@ -3810,8 +3810,8 @@ function line(l){
  if(S.state==='loading'){
   if(l.indexOf('option name UCI_Elo')>=0)S.elo=true;
   if(l.indexOf('option name Skill Level')>=0)S.skill=true;
-  if(l.indexOf('uciok')===0){send('setoption name Threads value 1');send('setoption name Hash value 32');send('isready')}
-  else if(l.indexOf('readyok')===0){clearTimeout(loadT);setState('ready');pump()}
+  if(l.indexOf('uciok')>=0){send('setoption name Threads value 1');send('setoption name Hash value 32');send('isready')}
+  else if(l.indexOf('readyok')>=0){clearTimeout(loadT);setState('ready');pump()}
   return}
  if(!cur)return;
  if(l.indexOf('info')===0){
