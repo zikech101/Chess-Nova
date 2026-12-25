@@ -1929,7 +1929,7 @@ function deliverNote(job,res){
 let tintT=0;
 function tintSq(cls,sq){$('board').style.setProperty('--mv',Q[cls].c);document.querySelectorAll('.square.qtint').forEach(e=>e.classList.remove('qtint'));if(view3)return;
  const e=sqEl(sq);if(!e)return;e.style.setProperty('--qt',Q[cls].c);e.classList.add('qtint');clearTimeout(tintT);tintT=setTimeout(()=>e.classList.remove('qtint'),3200)}
-function badge(cls,sq){banner(cls,sq);if(QSHOW[cls])showQ(cls,sq,0);tintSq(cls,sq)}
+function badge(cls,sq){if(QSHOW[cls])showQ(cls,sq,0);tintSq(cls,sq)}
 function startAnalysis(fenBefore,mv,played,fenAfter){
  if(!CFG.analysis||mode==='online')return;
  const hist=game.history(),ply=hist.length,isH=mode==='local'||played.color===human_();
@@ -1964,7 +1964,7 @@ function confetti(){for(let i=0;i<6;i++)later(()=>{const w=wrap.getBoundingClien
 function shock(sq,col){const c=center(sq),d=c.s*4,s=document.createElement('div');s.className='shock';s.style.cssText='left:'+(c.x-d/2)+'px;top:'+(c.y-d/2)+'px;width:'+d+'px;height:'+d+'px;border-color:'+col;stage.appendChild(s);s.animate([{transform:'scale(.1)',opacity:1},{transform:'scale(1.4)',opacity:0}],{duration:600,easing:'ease-out'}).onfinish=()=>s.remove()}
 /* close-up zoom: pushes in on the square a move just landed on, holds, then eases back out */
 /* ===== 2D space stage: starfield, hover, and a camera that centres on every move ===== */
-const CAM={dx:0,dy:0,s:1,rx:0,ry:0,rz:0},CT={dx:0,dy:0,s:1,rx:0,ry:0,rz:0};let camRate=4,camHold=0,hv={x:0,y:0},camT0=0,shk=0,camBusy=0,edT=[],edFilter='',SV={x:0,y:0};
+const CAM={dx:0,dy:0,s:1,rx:0,ry:0,rz:0},CT={dx:0,dy:0,s:1,rx:0,ry:0,rz:0};const CV={dx:0,dy:0,s:0,rx:0,ry:0,rz:0};let camRate=4,camHold=0,hv={x:0,y:0},camT0=0,shk=0,camBusy=0,edT=[],edFilter='',SV={x:0,y:0};
 const SF=Array.from({length:170},()=>({x:Math.random(),y:Math.random(),z:.15+Math.random()*.85,p:Math.random()*6.28,c:Math.random()<.14?'#ffd9a8':Math.random()<.3?'#a9c8ff':'#ffffff'}));
 function camPt(c){if(view3)return c;const W=stage.clientWidth||1,m=W/2;return{x:m+CAM.s*(c.x+CAM.dx-m)+hv.x,y:m+CAM.s*(c.y+CAM.dy-m)+hv.y,s:c.s*CAM.s}}
 function camIdle(rate){CT.dx=CT.dy=CT.rx=CT.ry=CT.rz=0;CT.s=1;camRate=rate||3.2}
@@ -1985,12 +1985,12 @@ function camLoop(now){requestAnimationFrame(camLoop);
   const on=fxOn(),hov=on&&CFG.hover!==false,cam=on&&CFG.cam;
   if(!cam)camIdle(6);
   const soft=CFG.nvCamStyle==='subtle',f=soft?.28:1;
-  const k=1-Math.exp(-dt*(soft?Math.min(camRate,3):camRate));
+  const w=Math.min(soft?3:6,Math.max(2,camRate*.6)),ex=Math.exp(-w*dt);
   const pdx=CAM.dx,pdy=CAM.dy;
-  for(const q in CAM)CAM[q]+=((q==='s'?1+(CT.s-1)*f:CT[q]*f)-CAM[q])*k;
+  for(const q in CAM){const tg=q==='s'?1+(CT.s-1)*f:CT[q]*f,x=CAM[q]-tg,m=(CV[q]+w*x)*dt;CV[q]=(CV[q]-w*m)*ex;CAM[q]=tg+(x+m)*ex}
   /* whip-pan motion blur and impact shake */
   SV.x=(CAM.dx-pdx)*CAM.s;SV.y=(CAM.dy-pdy)*CAM.s;const _bAmt=soft?0:(CFG.nvBlur||0)/100,bl=(_bAmt>0&&CAM.s<2.2)?Math.min(3.5,Math.hypot(SV.x,SV.y)*.12*_bAmt):0;const _nf=((bl>.85?'blur('+bl.toFixed(1)+'px) ':'')+edFilter).trim();if(stage.style.filter!==_nf)stage.style.filter=_nf;
-  shk=soft?0:shk*Math.exp(-dt*6);const sx=shk>.1?(Math.random()-.5)*shk:0,sy=shk>.1?(Math.random()-.5)*shk:0;
+  shk=soft?0:shk*Math.exp(-dt*6);const sx=shk>.1?(Math.random()-.5)*shk*.35:0,sy=shk>.1?(Math.random()-.5)*shk*.35:0;
   /* hover: small, slow drift around the base position, tilt follows it */
   const A=hov?1:0;hv.x+=((Math.sin(t*.55)*.0045+Math.sin(t*1.1+1)*.0015)*W*A-hv.x)*Math.min(1,dt*3);
   hv.y+=((Math.sin(t*.8+.6)*.006+Math.sin(t*1.7)*.0015)*W*A-hv.y)*Math.min(1,dt*3);
@@ -2495,9 +2495,6 @@ function fireMarks(){try{const fen=game.fen(),first=sqEl('a1');if(!first||(fen==
 function spotAt(sq,ms){const st=document.getElementById('stage2'),e=sqEl(sq);if(!st||!e)return;const o=document.getElementById('spot');if(o)o.remove();
  const d=document.createElement('div');d.id='spot';d.style.setProperty('--x',(e.offsetLeft+e.offsetWidth/2)+'px');d.style.setProperty('--y',(e.offsetTop+e.offsetHeight/2)+'px');st.appendChild(d);
  d.animate([{opacity:0},{opacity:1,offset:.15},{opacity:1,offset:.75},{opacity:0}],{duration:ms}).onfinish=()=>d.remove()}
-function banner(cls,sq){const st=document.getElementById('stage2');if(!st||CFG.details||!NQ[cls])return;const o=document.getElementById('mvb');if(o)o.remove();
- const d=document.createElement('div');d.id='mvb';d.style.setProperty('--nc',NQ[cls].c);d.innerHTML='<b>'+NQ[cls].i+'</b><span>'+Q[cls].n+'<small>on '+sq+'</small></span>';
- st.parentElement.appendChild(d);setTimeout(()=>d.remove(),2300)}
 function applyCfg(){const b=document.body;b.classList.toggle('fire',!!CFG.fireFx);fireEmbers();b.classList.toggle('labels',!!CFG.labels);b.classList.toggle('hc',!!CFG.hc);b.classList.toggle('nocoords',!CFG.coords);b.classList.toggle('nohints',!CFG.hints);
  const t=(window.NSboard&&NSboard())||BT[CFG.theme]||BT.grey,r=document.documentElement.style;r.setProperty('--light',t[0]);r.setProperty('--dark',t[1]);
  sound=!!CFG.sound;vol=CFG.vol/100;recolor3();renderCaps();if(!CFG.analysis)cancelAnalysis();try{Aud.sync()}catch(e){}}
@@ -2779,15 +2776,16 @@ applyCfg();syncSettingsUI();setMode('computer');stopClock();showMenu();
 <script>
 /* ===== Nova Cinematic+ : video-style camera, darkening board, ember glow, all in Settings ===== */
 (()=>{
-const ND={nvCamStyle:'cinema',nvCam:100,nvZoomSpd:100,nvBlur:45,nvTilt:0,nvSpot:true,nvSpotAmt:65,nvMode:'ember',nvBasis:'moves',nvAmt:75,nvFull:40,nvGlow:true,nvGlowAmt:70,nvEmbers:true,nvCustom:false,nvL:'#e8dcc8',nvD:'#6b5a4a'};
+const ND={nvCamStyle:'cinema',nvCam:70,nvZoomSpd:80,nvBlur:0,nvTilt:0,nvSpot:true,nvSpotAmt:65,nvMode:'ember',nvBasis:'moves',nvAmt:75,nvFull:40,nvGlow:true,nvGlowAmt:70,nvEmbers:true,nvCustom:false,nvL:'#e8dcc8',nvD:'#6b5a4a'};
 Object.assign(DEF,ND);for(const k in ND)if(CFG[k]===undefined)CFG[k]=ND[k];
+if(!CFG.gentleCam){Object.assign(CFG,{gentleCam:1,nvCam:70,nvZoomSpd:80,nvBlur:0});saveCfg()}
 const $n=id=>document.getElementById(id),cl=(v,a,b)=>Math.max(a,Math.min(b,v)),menuOpen=()=>window.isMenuOpen?window.isMenuOpen():false;
 /* ---- camera: every zoom / tilt / roll the old code asks for is scaled by the settings ---- */
 const I=()=>cl(CFG.nvCam,0,200)/100,Z=()=>cl(CFG.nvZoomSpd,40,200)/100;
 const TK=()=>({subtle:.45,classic:1,cinema:2.6,extreme:4})[CFG.nvCamStyle]||1,RK=()=>({subtle:.5,classic:1,cinema:1.4,extreme:1.9})[CFG.nvCamStyle]||1;
 const S={s:1,rx:0,ry:0,rz:0};
 const def=(k,f)=>Object.defineProperty(CT,k,{get:()=>S[k],set:v=>{S[k]=f(v)},enumerable:true,configurable:true});
-def('s',v=>1+(v-1)*I()*(CFG.nvCamStyle==='subtle'?.4:1));def('rx',v=>cl(v*TK()*I(),-28,28));def('ry',v=>cl(v*TK()*I(),-28,28));def('rz',v=>cl(v*RK()*I(),-26,26));
+def('s',v=>Math.min(1.85,1+(v-1)*I()*(CFG.nvCamStyle==='subtle'?.25:.6)));def('rx',v=>cl(v*TK()*I()*.3,-8,8));def('ry',v=>cl(v*TK()*I()*.3,-8,8));def('rz',v=>cl(v*RK()*I()*.25,-5,5));
 const oF=window.camFocus,oS=window.camSet,oI=window.camIdle;
 window.camFocus=function(){oF.apply(this,arguments);camRate*=Z()};
 window.camSet=function(){oS.apply(this,arguments);camRate*=Z()};
@@ -3877,8 +3875,8 @@ const IMP={nvThreat:1,nvStreak:1,nvWash:1,nvSpark:1,nvBars:1,nvVig:1};
 const PRE=[
 {n:'LOW',ic:'🔋',t:'Maximum Performance',d:['Particles −75%','No shadows, 30 FPS cap','Static menu & board glow'],cfg:Object.assign({fx:true,shake:false,cam:false,hover:false,risers:false,promo:false,nvMode:'dim',nvGlow:false,nvEmbers:false,nvSpot:false,nvBlur:0,nvThreat:false,nvStreak:false,nvWash:false,nvSpark:false,nvBars:false,nvVig:false}),g:{part:.25,maxp:60,sh:0,pr:1,fps:30,stars:0,gdt:.12,emb:0,pv:3}},
 {n:'MEDIUM',ic:'⚖️',t:'Balanced',d:['Particles −40%','Basic 512px shadows','Reduced glow effects'],cfg:{fx:true,shake:true,cam:true,hover:false,risers:true,promo:true,nvMode:'dim',nvGlow:true,nvGlowAmt:40,nvBlur:25,nvEmbers:false,nvSpot:true,nvCam:70,nvThreat:true,nvStreak:false,nvWash:true,nvSpark:false,nvBars:true,nvVig:true},g:{part:.6,maxp:120,sh:512,pr:1.25,fps:0,stars:1,gdt:.066,emb:16,pv:2}},
-{n:'HIGH',ic:'✨',t:'Beautiful Graphics',d:['Full particles','1024px soft shadows','Embers, glow & lighting'],cfg:{fx:true,shake:true,cam:true,hover:true,risers:true,promo:true,nvMode:'ember',nvGlow:true,nvGlowAmt:70,nvBlur:45,nvEmbers:true,nvSpot:true,nvCam:100,nvThreat:true,nvStreak:true,nvWash:true,nvSpark:true,nvBars:true,nvVig:true},g:{part:1,maxp:200,sh:1024,pr:1.75,fps:0,stars:1,gdt:.033,emb:44,pv:1}},
-{n:'ULTRA',ic:'💎',t:'Maximum Visual Quality',d:['Extra particles (+60%)','2048px shadows, sharp 3D','Richest lighting & glow'],cfg:{fx:true,shake:true,cam:true,hover:true,risers:true,promo:true,nvMode:'ember',nvGlow:true,nvGlowAmt:100,nvBlur:70,nvEmbers:true,nvSpot:true,nvCam:120,nvThreat:true,nvStreak:true,nvWash:true,nvSpark:true,nvBars:true,nvVig:true},g:{part:1.6,maxp:300,sh:2048,pr:2,fps:0,stars:1,gdt:.033,emb:70,pv:1}}];
+{n:'HIGH',ic:'✨',t:'Beautiful Graphics',d:['Full particles','1024px soft shadows','Embers, glow & lighting'],cfg:{fx:true,shake:true,cam:true,hover:true,risers:true,promo:true,nvMode:'ember',nvGlow:true,nvGlowAmt:70,nvBlur:0,nvEmbers:true,nvSpot:true,nvCam:70,nvThreat:true,nvStreak:true,nvWash:true,nvSpark:true,nvBars:true,nvVig:true},g:{part:1,maxp:200,sh:1024,pr:1.75,fps:0,stars:1,gdt:.033,emb:44,pv:1}},
+{n:'ULTRA',ic:'💎',t:'Maximum Visual Quality',d:['Extra particles (+60%)','2048px shadows, sharp 3D','Richest lighting & glow'],cfg:{fx:true,shake:true,cam:true,hover:true,risers:true,promo:true,nvMode:'ember',nvGlow:true,nvGlowAmt:100,nvBlur:15,nvEmbers:true,nvSpot:true,nvCam:85,nvThreat:true,nvStreak:true,nvWash:true,nvSpark:true,nvBars:true,nvVig:true},g:{part:1.6,maxp:300,sh:2048,pr:2,fps:0,stars:1,gdt:.033,emb:70,pv:1}}];
 window.GQ=Object.assign({},PRE[2].g);
 function apply3D(){const dpr=window.devicePixelRatio||1,sc=CFG.gres==='auto'?1:(+CFG.gres||100)/100,pr=Math.max(.5,Math.min(dpr,GQ.pr)*sc);
  (window.__R||[]).forEach(r=>{try{r.setPixelRatio(pr);r.shadowMap.enabled=!!r.__sh&&GQ.sh>0}catch(e){}});
@@ -4703,12 +4701,22 @@ const full=['setoption name Skill Level value 20'];
 function strengthOff(){const c=[];if(S.elo)c.push('setoption name UCI_LimitStrength value false');if(S.skill)c.push('setoption name Skill Level value 20');return c}
 
 /* ---- move ratings: replace the built-in scores with Stockfish scores, keep everything else ---- */
+/* analyse each position while the player is still thinking, so the rating is ready sooner */
+const pre=new Map();
+function preLines(fen,T,prio){
+ let r=pre.get(fen);if(r)return r;
+ r=run(strengthOff().concat(['setoption name MultiPV value 3','position fen '+fen]),'go movetime '+T,T,prio).then(a=>{if(!a||!a.lines.length)pre.delete(fen);return a});
+ pre.set(fen,r);if(pre.size>12)pre.delete(pre.keys().next().value);return r}
+setInterval(()=>{
+ if(!CFG.sf||!CFG.analysis||S.state!=='ready'||mode==='online'||gameEnded)return;
+ if(cur||Q.length)return;
+ const fen=game.fen();if(!pre.has(fen))preLines(fen,mode==='local'||game.turn()===human?1000:600,false)},100);
 async function sfLines(job){
  const fen=job.fen,pu=job.move.from+job.move.to+(job.move.promo||''),T=job.human?1000:600;
- const a=await run(strengthOff().concat(['setoption name MultiPV value 3','position fen '+fen]),'go movetime '+T,T,false);
+ const a=await preLines(fen,T,true);
  if(!a||!a.lines.length)return null;
  const L=a.lines;let idx=L.findIndex(x=>x.uci===pu),p=L[idx];
- if(!p){const b=await run(strengthOff().concat(['setoption name MultiPV value 1','position fen '+fen]),'go movetime '+T+' searchmoves '+pu,T,false);
+ if(!p){const b=await run(strengthOff().concat(['setoption name MultiPV value 1','position fen '+fen]),'go depth '+Math.max(1,a.lines[0].d)+' movetime '+T+' searchmoves '+pu,T,true);
   if(!b||!b.lines.length)return null;p=b.lines[0];idx=3}
  try{const c=new game.constructor(fen),san=[];for(const u of p.pv.slice(0,6)){const m=c.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]||'q'});if(!m)break;san.push(m.san)}
   if(san.length>1)(S.lines=S.lines||{})[san[0]]=san.slice(1).join('  ')}catch(e){}
@@ -4755,7 +4763,7 @@ window.computerMove=function(){
  else if(S.skill)cmds.push('setoption name Skill Level value '+Math.max(0,Math.min(20,Math.round((elo-900)/65))));
  cmds.push('position fen '+game.fen());
  S.thinking=true;if(story)NS.thinking=true;
- run(cmds,'go movetime '+ms,ms,false).then(r=>{
+ run(cmds,'go movetime '+ms,ms,true).then(r=>{
   const wait=Math.max(0,minT-(Date.now()-t0));
   setTimeout(()=>{S.thinking=false;if(story)NS.thinking=false;
    if(gameEnded||mode!=='computer'||game.history().length!==g0||game.turn()===human)return;
@@ -4828,9 +4836,6 @@ body.fire #board::after{content:'';position:absolute;inset:0;pointer-events:none
 body.fire #board .square.qtint{box-shadow:inset 0 0 0 100px color-mix(in srgb,var(--qt) 72%,transparent),0 0 24px 6px var(--qt)!important;z-index:2}
 #emb{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:40}
 #spot{position:absolute;inset:-40%;pointer-events:none;z-index:25;opacity:0;background:radial-gradient(circle at calc(var(--x) + 22.22%) calc(var(--y) + 22.22%),transparent 9%,#000b 34%)}
-#mvb{position:absolute;left:50%;top:10px;z-index:55;display:flex;align-items:center;gap:10px;padding:6px 18px 6px 6px;border-radius:99px;pointer-events:none;white-space:nowrap;color:#fff;background:#0d0d12e6;border:1.5px solid var(--nc);box-shadow:0 0 24px var(--nc),0 8px 22px #000a;transform:translateX(-50%);animation:mvb 2.3s both}
-#mvb b{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--nc);color:#111;font-size:18px}
-#mvb span{font-weight:800;font-size:16px;line-height:1.1}#mvb small{display:block;font-size:11px;font-weight:500;opacity:.7}
 @keyframes mvb{0%{opacity:0;transform:translate(-50%,-30px) scale(.5)}12%{opacity:1;transform:translate(-50%,0) scale(1.12)}20%,85%{opacity:1;transform:translate(-50%,0) scale(1)}100%{opacity:0;transform:translate(-50%,-14px) scale(.95)}}
 #nfs .nc{border-radius:20px;border-width:0 0 0 5px;padding:15px 16px 17px;background:radial-gradient(120% 140% at 0 0,color-mix(in srgb,var(--nc) 40%,#101015),#101015f2 65%);box-shadow:0 16px 40px #000c,0 0 30px color-mix(in srgb,var(--nc) 40%,transparent),inset 0 0 0 1px #ffffff1c}
 #nfs .nbadge{min-width:48px;height:48px;font-size:21px;border:3px solid #fff;box-shadow:0 0 0 5px color-mix(in srgb,var(--nc) 35%,transparent),0 0 22px var(--nc)}
