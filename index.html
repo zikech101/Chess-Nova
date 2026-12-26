@@ -3368,6 +3368,7 @@ NA.walletGet=async()=>{const s=await sbToken();if(!s)throw new Error('auth');con
 NA.walletSet=async w=>{const s=await sbToken();if(!s)throw new Error('auth');const r=await sbFetch('/auth/v1/user',{method:'PUT',body:{data:{wallet:w}}},s.at);if(!r.ok)throw new Error('save')};
 NA.lookGet=async()=>{const s=await sbToken();if(!s)return null;const r=await sbFetch('/auth/v1/user',{},s.at);return r.ok&&r.json&&r.json.user_metadata&&r.json.user_metadata.look||null};
 NA.lookSet=async l=>{const s=await sbToken();if(!s)throw new Error('auth');await sbFetch('/auth/v1/user',{method:'PUT',body:{data:{look:l}}},s.at)};
+NA.sb={url:SB_URL,key:SB_KEY};
 const PCS=['k','q','r','b','n','p'],COLS=['#81b64c','#4aa3ff','#ff7a2f','#e5484d','#a06bff','#ffc533','#19c2b0','#ff6fb1'];
 const av=(p,sz)=>'<span class="nvav pw" style="width:'+sz+'px;height:'+sz+'px;background:linear-gradient(145deg,'+p.col+',#15171c 135%)'+(p.look?';padding:3px;box-sizing:border-box':'')+'">'+(p.look&&window.LOOK?LOOK.svg(p.look):pieceHTML(p.pc))+'</span>';
 const field=(id,ic,ph,type,v)=>'<label class="nvf"><i>'+ic+'</i><input id="'+id+'" type="'+type+'" placeholder="'+ph+'" value="'+esc(v||'')+'" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="'+(type==='password'?64:16)+'"></label>';
@@ -4975,7 +4976,7 @@ function cc(){try{const z=Intl.DateTimeFormat().resolvedOptions().timeZone,T={'E
  return T[z]||((navigator.language||'').split('-')[1]||'').toLowerCase()}catch(e){return''}}
 const flag=c=>/^[a-z]{2}$/.test(c||'')?'<img src="https://flagcdn.com/24x18/'+c+'.png" alt="'+c.toUpperCase()+'" style="width:20px;height:15px;margin-left:6px;vertical-align:-1px">':'';
 /* ---- Supabase Realtime broadcast ---- */
-function channel(name,onMsg,onOpen){const ws=new WebSocket(SB_URL.replace('https','wss')+'/realtime/v1/websocket?apikey='+SB_KEY+'&vsn=1.0.0'),topic='realtime:'+name;let ref=0,hb;
+function channel(name,onMsg,onOpen){const cfg=window.NovaAuth.sb,ws=new WebSocket(cfg.url.replace('https','wss')+'/realtime/v1/websocket?apikey='+cfg.key+'&vsn=1.0.0'),topic='realtime:'+name;let ref=0,hb;
  const raw=(t,event,payload)=>ws.readyState===1&&ws.send(JSON.stringify({topic:t,event,payload,ref:String(++ref)}));
  ws.onopen=()=>{raw(topic,'phx_join',{config:{broadcast:{self:false}}});hb=setInterval(()=>raw('phoenix','heartbeat',{}),25000)};
  ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.topic!==topic)return;if(m.event==='phx_reply'&&m.payload.status==='ok'&&onOpen){const f=onOpen;onOpen=null;f()}else if(m.event==='broadcast')onMsg(m.payload.payload)};
@@ -4991,7 +4992,7 @@ window.showFlags=function(g){try{fch&&fch.close();clearInterval(fiv);const me=g.
 const esc=x=>String(x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),G={k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'};
 let ov,S,kind,me,vs,elo,sel=-1,ch,lobby,timer,tick,opName,opCC,last;
 const myName=()=>(window.NovaAuth&&NovaAuth.user&&(NovaAuth.user.profile.name||NovaAuth.user.username))||'Guest';
-function stop(){clearTimeout(timer);clearInterval(tick);if(ch){ch.send({a:'left'});ch.close()}lobby&&lobby.close();ch=lobby=null;S=null}
+function stop(){popOff();clearTimeout(timer);clearInterval(tick);if(ch){ch.send({a:'left'});ch.close()}lobby&&lobby.close();ch=lobby=null;S=null}
 function menu(id){if(!isMenuOpen())showMenu();showScr(id)}
 const head=(title,to)=>'<div class="mhead"><button class="mback" type="button" data-to="'+to+'" aria-label="Back">←</button>'+title+'</div>';
 function home(){stop();const el=document.getElementById('mgList');el.innerHTML=Object.keys(V).map((k,i)=>'<button class="b3d mgm mg'+i+'" type="button" data-k="'+k+'"><span><b>'+V[k].n+'</b><em>'+V[k].d+'</em></span></button>').join('')+'<div class="mlab">Casual play. No rating changes.</div>';
@@ -5006,11 +5007,22 @@ function opts(k){stop();kind=k;elo=elo||BOTS[0].e;
   if(d.to)return showScr(d.to);
   if(d.e||d.s){if(d.e)elo=+d.e;else side=d.s;[...x.parentNode.children].forEach(c=>c.classList.toggle('on',c===x));return}
   if(d.a==='online')seek();else if(d.a==='local')begin('local','w');else{const bt=BOTS.find(z=>z.e===elo);opName=bt.n+' bot ('+elo+')';begin('bot',side==='random'?(Math.random()<.5?'w':'b'):side)}})}
-function seek(){stop();panel(head('Finding an opponent…','sMini')+'<div class="mlab">Waiting for someone else to pick '+V[kind].n+'.</div><button class="b3d" type="button" data-a="c">Cancel</button>',d=>{if(d.a)opts(kind);else{stop();home()}});
+let mmT=0,mmOld=null,mmGo=0;
+const $m=id=>document.getElementById(id);
+function popOff(){clearInterval(mmT);clearTimeout(mmGo);if(!mmOld)return;mmOld.forEach(([el,t])=>el.textContent=t);mmOld=null;$m('mm').classList.remove('show')}
+function popOn(){popOff();const lab=[...document.querySelectorAll('#mm .mmgrid span')];mmOld=lab.map(el=>[el,el.textContent]);['Rating','Game mode','Searching','Waiting'].forEach((t,i)=>{if(lab[i])lab[i].textContent=t});
+ $m('mmBox').classList.remove('found');$m('mmTitle').innerHTML='Finding Opponent<span class="mmd"><i>.</i><i>.</i><i>.</i></span>';
+ $m('mmR').textContent='Casual';$m('mmTC').textContent=V[kind].n;$m('mmRange').textContent='Anyone';$m('mmWait').textContent='0:00';$m('mmCancel').disabled=false;$m('mm').classList.add('show');
+ const t0=Date.now();mmT=setInterval(()=>{const n=(Date.now()-t0)/1000|0;$m('mmWait').textContent=(n/60|0)+':'+String(n%60).padStart(2,'0')},250)}
+function popFound(o,color){clearInterval(mmT);const who=(nm,c)=>'<div class="mmp"><b>'+esc(nm)+flag(c)+'</b></div>';
+ $m('mmVs').innerHTML=who(myName(),cc())+'<div class="mmx">VS</div>'+who(o.name,o.cc);$m('mmDiff').textContent='Casual match · you play '+(color==='w'?'White':'Black');
+ $m('mmTitle').textContent='OPPONENT FOUND';$m('mmBox').classList.add('found');mmGo=setTimeout(popOff,2200)}
+window.addEventListener('click',e=>{if(mmOld&&e.target.closest&&e.target.closest('#mmCancel')){e.stopPropagation();stop()}},true);
+function seek(){stop();popOn();
  const id=Math.random().toString(36).slice(2,10),info=()=>({id,name:myName(),cc:cc()});let done=false;
  const join=(gid,color,o)=>{done=true;clearInterval(tick);lobby.close();lobby=null;opName=o.name;opCC=o.cc;let seen=Date.now();
   ch=channel('mini-'+gid,m=>{seen=Date.now();if(!S||S.over)return;if(m.a==='left')finish(me,'Opponent left');else if(m.a==='resign')finish(me,'Opponent resigned');else if(m.a==='move'){const mv=moves(S).find(x=>x.f===m.f&&x.to===m.to&&x.pr===m.pr);if(mv&&S.t!==me)apply(mv)}},()=>{tick=setInterval(()=>{ch.send({a:'ping'});if(S&&!S.over&&Date.now()-seen>20000)finish(me,'Opponent disconnected')},3000)});
-  begin('online',color)};
+  begin('online',color);popOn();popFound(o,color)};
  lobby=channel('mini-lobby-'+kind,m=>{if(done)return;
   if(m.a==='seek'&&id<m.id){lobby.send(Object.assign(info(),{a:'offer',to:m.id}))}
   else if(m.a==='offer'&&m.to===id){const gid=m.id+id,color=Math.random()<.5?'w':'b';lobby.send(Object.assign(info(),{a:'accept',to:m.id,gid,color}));join(gid,color==='w'?'b':'w',m)}
@@ -5038,9 +5050,29 @@ function effects(old,m){const at=q=>{for(let i=0;i<S.b.length;i++)if(name(i)===q
   board:()=>Array.from({length:S.h},(_,r)=>Array.from({length:S.w},(_,f)=>{const x=S.b[r*S.w+f];return x?{type:x.toLowerCase(),color:col(x)}:null}))};
  try{moveFx(pm)}catch(e){console.warn(e)}finally{game=real}}
 function apply(m){const old=S;hist.push({S,last});S=commit(S,m);last=m;sel=-1;hintM=null;draw();effects(old,m);think()}
-function think(){clearTimeout(timer);if(vs==='bot'&&!S.over&&S.t!==me)timer=setTimeout(()=>apply(bot(S,elo)),450)}
+/* Fairy-Stockfish (GPL-3), single-threaded build: github.com/VibesDIY/fairy-stockfish-single */
+const FSF='https://cdn.jsdelivr.net/gh/VibesDIY/fairy-stockfish-single@main/dist/fairy-stockfish';
+const NOVA58='[nova58:chess]\nmaxFile = e\nmaxRank = 8\nstartFen = rnbqk/ppppp/5/5/5/5/PPPPP/RNBQK w - - 0 1\ncastling = false\ndoubleStep = true\n';
+let fsf=null,fsfWait=null,fsfQ=Promise.resolve(),fsfDead=false;
+function fsfStart(){if(fsf||fsfDead)return fsf;try{const boot=URL.createObjectURL(new Blob(['importScripts("'+FSF+'.js");'],{type:'application/javascript'}));
+  fsf=new Worker(boot+'#'+encodeURIComponent(FSF+'.wasm'));fsf.onmessage=e=>{const l=String(e.data);if(fsfWait&&l.startsWith('bestmove'))fsfWait(l.split(' ')[1])};fsf.onerror=()=>fsfKill();
+  fsf.postMessage('uci');fsf.postMessage({variants:NOVA58})}catch(e){fsfDead=true;fsf=null}return fsf}
+function fsfKill(){try{fsf.terminate()}catch(e){}fsf=null;fsfDead=true;fsfWait&&fsfWait(null)}
+function fen(s){const rows=[];for(let y=0;y<s.h;y++){let r='',n=0;for(let x=0;x<s.w;x++){const c=s.b[y*s.w+x];if(c){r+=(n||'')+c;n=0}else n++}rows.push(r+(n||''))}
+ const ep=s.ep<0?'-':'abcdefgh'[s.ep%s.w]+(s.h-(s.ep/s.w|0));
+ return rows.join('/')+' '+s.t+' '+(s.c||'-')+' '+ep+(s.k==='three'?' '+Math.max(0,3-s.chk.w)+'+'+Math.max(0,3-s.chk.b):'')+' '+s.half+' 1'}
+/* strongest move from the engine, or from the simple bot if the engine can't load */
+function engineMove(s,strength){const job=fsfQ.then(()=>new Promise(res=>{if(!fsfStart())return res(null);
+  const t=setTimeout(()=>fsfKill(),10000);fsfWait=u=>{clearTimeout(t);fsfWait=null;res(u)};
+  const level=strength<=250?-18:strength<=400?-12:strength<=700?-6:strength<=1000?0:strength<=1300?5:strength<=1600?10:strength<=1900?15:20;
+  for(const c of['setoption name UCI_Variant value '+(s.k==='koth'?'kingofthehill':s.k==='three'?'3check':'nova58'),'setoption name Skill Level value '+level,'position fen '+fen(s),'go movetime '+(strength<1000?300:800)])fsf.postMessage(c)}));
+ fsfQ=job.catch(()=>{});
+ return job.then(u=>{const m=u&&moves(s).find(x=>u===name2(s,x.f)+name2(s,x.to)+(x.pr||''));return m||bot(s,strength)})}
+const name2=(s,i)=>'abcdefgh'[i%s.w]+(s.h-(i/s.w|0));
+function think(){clearTimeout(timer);if(vs!=='bot'||S.over||S.t===me)return;const at=S;
+ timer=setTimeout(()=>engineMove(at,elo).then(m=>{if(S===at&&vs==='bot'&&!S.over)apply(m)}),350)}
 function undo(){if(vs==='online'||!hist.length)return;clearTimeout(timer);let h=hist.pop();while(vs==='bot'&&h.S.t!==me&&hist.length)h=hist.pop();S=h.S;last=h.last;sel=-1;hintM=null;why='';draw();think()}
-function hint(){if(vs==='online'||S.over)return;hintM=bot(S,1600);draw()}
+function hint(){if(vs==='online'||S.over)return;const at=S;engineMove(at,2200).then(m=>{if(S===at){hintM=m;draw()}})}
 function finish(w,y){S.over=w;why=y;draw()}
 const name=(x)=>'abcdefgh'[x%S.w]+(S.h-(x/S.w|0));
 function draw(){if(!saved||!S)return;const bd=E('board'),n=S.w*S.h,L=S.over?[]:moves(S),flip=flipped2;
