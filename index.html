@@ -5049,29 +5049,55 @@ function effects(old,m){const at=q=>{for(let i=0;i<S.b.length;i++)if(name(i)===q
  game={turn:()=>S.t,in_check:()=>chk,in_checkmate:()=>mate,get:at,fen:()=>real.fen(),history:()=>[],
   board:()=>Array.from({length:S.h},(_,r)=>Array.from({length:S.w},(_,f)=>{const x=S.b[r*S.w+f];return x?{type:x.toLowerCase(),color:col(x)}:null}))};
  try{moveFx(pm)}catch(e){console.warn(e)}finally{game=real}}
-function apply(m){const old=S;hist.push({S,last});S=commit(S,m);last=m;sel=-1;hintM=null;draw();effects(old,m);think()}
+function apply(m){const old=S,entry={S,last};hist.push(entry);S=commit(S,m);entry.san=san(old,m,S);last=m;sel=-1;hintM=null;draw();effects(old,m);rate(old,m,S,entry);think()}
 /* Fairy-Stockfish (GPL-3), single-threaded build: github.com/VibesDIY/fairy-stockfish-single */
 const FSF='https://cdn.jsdelivr.net/gh/VibesDIY/fairy-stockfish-single@main/dist/fairy-stockfish';
 const NOVA58='[nova58:chess]\nmaxFile = e\nmaxRank = 8\nstartFen = rnbqk/ppppp/5/5/5/5/PPPPP/RNBQK w - - 0 1\ncastling = false\ndoubleStep = true\n';
 let fsf=null,fsfWait=null,fsfQ=Promise.resolve(),fsfDead=false;
 function fsfStart(){if(fsf||fsfDead)return fsf;try{const boot=URL.createObjectURL(new Blob(['importScripts("'+FSF+'.js");'],{type:'application/javascript'}));
-  fsf=new Worker(boot+'#'+encodeURIComponent(FSF+'.wasm'));fsf.onmessage=e=>{const l=String(e.data);if(fsfWait&&l.startsWith('bestmove'))fsfWait(l.split(' ')[1])};fsf.onerror=()=>fsfKill();
+  fsf=new Worker(boot+'#'+encodeURIComponent(FSF+'.wasm'));fsf.onmessage=e=>{const l=String(e.data);const g=/ multipv (\d+) .*?score (cp|mate) (-?\d+).*? pv (\S+)/.exec(l);if(g)info[g[1]]={sc:g[2]==='cp'?+g[3]:(+g[3]>0?1:-1)*(30000-Math.abs(+g[3])),u:g[4]};if(fsfWait&&l.startsWith('bestmove'))fsfWait(l.split(' ')[1])};fsf.onerror=()=>fsfKill();
   fsf.postMessage('uci');fsf.postMessage({variants:NOVA58})}catch(e){fsfDead=true;fsf=null}return fsf}
 function fsfKill(){try{fsf.terminate()}catch(e){}fsf=null;fsfDead=true;fsfWait&&fsfWait(null)}
 function fen(s){const rows=[];for(let y=0;y<s.h;y++){let r='',n=0;for(let x=0;x<s.w;x++){const c=s.b[y*s.w+x];if(c){r+=(n||'')+c;n=0}else n++}rows.push(r+(n||''))}
  const ep=s.ep<0?'-':'abcdefgh'[s.ep%s.w]+(s.h-(s.ep/s.w|0));
  return rows.join('/')+' '+s.t+' '+(s.c||'-')+' '+ep+(s.k==='three'?' '+Math.max(0,3-s.chk.w)+'+'+Math.max(0,3-s.chk.b):'')+' '+s.half+' 1'}
+let info={};
+function look(s,extra){const job=fsfQ.then(()=>new Promise(res=>{if(!fsfStart())return res(null);info={};
+  const t=setTimeout(()=>fsfKill(),10000);fsfWait=u=>{clearTimeout(t);fsfWait=null;res(u?info:null)};
+  for(const c of['setoption name UCI_Variant value '+(s.k==='koth'?'kingofthehill':s.k==='three'?'3check':'nova58'),'setoption name Skill Level value 20','setoption name MultiPV value '+(extra?1:2),'position fen '+fen(s),'go movetime '+(extra?350:600)+(extra?' searchmoves '+extra:'')])fsf.postMessage(c)}));
+ fsfQ=job.catch(()=>{});return job}
+const pre=new Map(),preLook=s=>{const k=s.k+fen(s);let r=pre.get(k);if(!r){r=look(s);pre.set(k,r);if(pre.size>20)pre.delete(pre.keys().next().value);r.then(v=>{if(!v)pre.delete(k)})}return r};
+/* move ratings, same badges as the normal game */
+const winPct=cp=>cp>=29800?100:cp<=-29800?0:50+50*(2/(1+Math.exp(-0.00368208*cp))-1);
+async function rate(old,m,now,entry){if(vs==='online'||(window.CFG&&CFG.analysis===false))return;
+ const u=name2(old,m.f)+name2(old,m.to)+(m.pr||''),a=await preLook(old);if(!a||!a[1])return;
+ let mine=[a[1],a[2]].find(x=>x&&x.u===u);if(!mine){const b=await look(old,u);if(!b||!b[1])return;mine=b[1]}
+ const wb=winPct(Math.max(a[1].sc,mine.sc)),wm=winPct(mine.sc),loss=wb-wm,top=a[1].u===u;
+ const val={p:1,n:3,b:3,r:5,q:9,k:0},pc=old.b[m.f].toLowerCase(),gave=val[pc]-(val[(old.b[m.to]||' ').toLowerCase()]||0);
+ const only=top&&a[2]&&wm-winPct(a[2].sc)>=15,sac=gave>=2&&attacked(now,m.to,now.t);
+ const cls=sac&&loss<=2&&wm>=50?'brilliant':only?'great':top?'best':loss<=2?'excellent':loss<=5?'good':loss<=10?'inaccuracy':loss<=20?'mistake':'blunder';
+ entry.mark={brilliant:'!!',great:'!',inaccuracy:'?!',mistake:'?',blunder:'??'}[cls]||'';
+ if(!saved||!hist.includes(entry))return;draw();
+ if(last===m){const sq=name2(old,m.to),real=game,shim={get:q=>{for(let i=0;i<S.b.length;i++)if(name(i)===q&&S.b[i])return{type:S.b[i].toLowerCase(),color:col(S.b[i])};return null},turn:()=>S.t,fen:()=>real.fen(),history:()=>[],board:()=>real.board()};
+  game=shim;try{typeof noteFx==='function'&&noteFx(cls,sq,vs==='local'||old.t===me);badge(cls,sq)}catch(e){console.warn(e)}finally{game=real}}}
+/* standard notation for the move list */
+function san(old,m,now){const p=old.b[m.f].toLowerCase();let t;
+ if(m.cas)t=m.to>m.f?'O-O':'O-O-O';else{const x=old.b[m.to]||m.ep,to=name2(old,m.to),from=name2(old,m.f);
+  if(p==='p')t=(x?from[0]+'x':'')+to;else{const o=moves(old).filter(z=>z.to===m.to&&z.f!==m.f&&old.b[z.f]===old.b[m.f]);
+   t=p.toUpperCase()+(o.length?(o.every(z=>name2(old,z.f)[0]!==from[0])?from[0]:from[1]):'')+(x?'x':'')+to}
+  if(m.pr)t+='='+m.pr.toUpperCase()}
+ return t+(inCheck(now,now.t)?(moves(now).length?'+':'#'):'')}
 /* strongest move from the engine, or from the simple bot if the engine can't load */
 function engineMove(s,strength){const job=fsfQ.then(()=>new Promise(res=>{if(!fsfStart())return res(null);
-  const t=setTimeout(()=>fsfKill(),10000);fsfWait=u=>{clearTimeout(t);fsfWait=null;res(u)};
+  const t=setTimeout(()=>fsfKill(),10000);info={};fsfWait=u=>{clearTimeout(t);fsfWait=null;res(u)};
   const level=strength<=250?-18:strength<=400?-12:strength<=700?-6:strength<=1000?0:strength<=1300?5:strength<=1600?10:strength<=1900?15:20;
-  for(const c of['setoption name UCI_Variant value '+(s.k==='koth'?'kingofthehill':s.k==='three'?'3check':'nova58'),'setoption name Skill Level value '+level,'position fen '+fen(s),'go movetime '+(strength<1000?300:800)])fsf.postMessage(c)}));
+  for(const c of['setoption name UCI_Variant value '+(s.k==='koth'?'kingofthehill':s.k==='three'?'3check':'nova58'),'setoption name Skill Level value '+level,'setoption name MultiPV value 1','position fen '+fen(s),'go movetime '+(strength<1000?300:800)])fsf.postMessage(c)}));
  fsfQ=job.catch(()=>{});
  return job.then(u=>{const m=u&&moves(s).find(x=>u===name2(s,x.f)+name2(s,x.to)+(x.pr||''));return m||bot(s,strength)})}
 const name2=(s,i)=>'abcdefgh'[i%s.w]+(s.h-(i/s.w|0));
 function think(){clearTimeout(timer);if(vs!=='bot'||S.over||S.t===me)return;const at=S;
  timer=setTimeout(()=>engineMove(at,elo).then(m=>{if(S===at&&vs==='bot'&&!S.over)apply(m)}),350)}
-function undo(){if(vs==='online'||!hist.length)return;clearTimeout(timer);let h=hist.pop();while(vs==='bot'&&h.S.t!==me&&hist.length)h=hist.pop();S=h.S;last=h.last;sel=-1;hintM=null;why='';draw();think()}
+function undo(){if(vs==='online'||!hist.length)return;clearTimeout(timer);let h=hist.pop();while(vs==='bot'&&h.S.t!==me&&hist.length)h=hist.pop();S=h.S;last=h.last;sel=-1;hintM=null;why='';document.querySelectorAll('.square.qtint').forEach(e=>e.classList.remove('qtint'));const q=E('qb');q&&q.getAnimations({subtree:true}).forEach(a=>a.cancel());draw();think()}
 function hint(){if(vs==='online'||S.over)return;const at=S;engineMove(at,2200).then(m=>{if(S===at){hintM=m;draw()}})}
 function finish(w,y){S.over=w;why=y;draw()}
 const name=(x)=>'abcdefgh'[x%S.w]+(S.h-(x/S.w|0));
@@ -5088,8 +5114,11 @@ function draw(){if(!saved||!S)return;const bd=E('board'),n=S.w*S.h,L=S.over?[]:m
  E('levelLabel').textContent=V[kind].n;
  const msg=S.over?(S.over==='draw'?'Draw':(S.over==='w'?'White':'Black')+' wins'):(S.t==='w'?'White':'Black')+' to move';
  E('status').textContent=msg;
- const all=hist.slice(1).map(h=>h.last).concat(last?[last]:[]);E('moveCount').textContent=all.length+' moves';
- E('moves').innerHTML=all.map((m,i)=>'<div>'+(i+1)+'. '+name(m.f)+'–'+name(m.to)+'</div>').join('');
+ E('moveCount').textContent=hist.length+' moves';const box=E('moves');box.innerHTML=hist.length?'':'<span style="color:#8e8980;grid-column:1/-1;padding:12px">Your moves will appear here.</span>';
+ for(let i=0;i<hist.length;i+=2){box.insertAdjacentHTML('beforeend','<span class="move-num">'+(i/2+1)+'.</span>');for(const j of[i,i+1]){const h=hist[j],x=document.createElement('span');x.className='move'+(j===hist.length-1?' current':'');x.textContent=h?h.san+(h.mark||''):'…';box.appendChild(x)}}box.scrollTop=box.scrollHeight;
+ document.querySelectorAll('.act[onclick="undoMove()"]').forEach(x=>x.disabled=false);
+ E('whitePlayer').classList.toggle('turn',S.t==='w'&&!S.over);E('blackPlayer').classList.toggle('turn',S.t==='b'&&!S.over);
+ if(!S.over&&(vs==='local'||S.t===me)&&vs!=='online')preLook(S);
  E('overlay').classList.toggle('show',!!S.over);if(S.over){E('resultTitle').textContent=msg;E('resultText').textContent=why||V[kind].n}}
 function tap(i){if(S.over||(vs!=='local'&&S.t!==me))return;const c=moves(S).filter(m=>m.f===sel&&m.to===i);
  if(!c.length){sel=col(S.b[i])===S.t?i:-1;return draw()}
