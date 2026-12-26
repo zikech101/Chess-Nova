@@ -1314,7 +1314,7 @@ if(typeof module!=='undefined')module.exports={analyze:analyze,classify:classify
    </div>
    <div class="mscr" id="sProf"></div>
  </div>
- <div id="pinfo"><div class="pmeta" id="pm"></div><h3 id="pn"></h3><div id="pd"></div><div id="pf"></div></div>
+ <div id="pinfo"><div class="phead"><span id="pic"></span><div><div class="pmeta" id="pm"></div><h3 id="pn"></h3></div></div><div id="pbar"><i></i></div><div class="pbody"><div id="pmap"></div><div id="pd"></div></div><div id="pf"></div></div>
 </div>
 
 <button id="fsExit" type="button" aria-label="Exit fullscreen" title="Exit fullscreen" onclick="toggleFullscreen()">✕</button>
@@ -2721,16 +2721,30 @@ b:['Bishop','Worth about 3','Slides diagonally and stays on one square colour al
 n:['Knight','Worth about 3','Moves in an L shape and can jump over other pieces.','The only piece that can leap over others.'],
 p:['Pawn','Worth about 1','Steps forward, captures diagonally, and may advance two squares on its first move.','Pawns can capture en passant and promote on the last rank.']};
 let curP=-1;
+/* picture, strength bar and a little map of how the piece moves */
+function pieceCard(t,c){const ic=$('pic');ic.className=c==='w'?'pw':'pb';ic.innerHTML=pieceHTML(t);
+ $('pbar').firstChild.style.width={p:11,n:33,b:36,r:56,q:100,k:100}[t]+'%';
+ let h='';for(let y=-2;y<=2;y++)for(let x=-2;x<=2;x++){const ax=Math.abs(x),ay=Math.abs(y),me=!x&&!y;
+  const on=!me&&(t==='k'?ax<2&&ay<2:t==='q'?!x||!y||ax===ay:t==='r'?!x||!y:t==='b'?ax===ay:t==='n'?ax*ay===2:!x&&y<0);
+  h+='<i class="'+(me?'me':on?'on':t==='p'&&y===-1&&ax===1?'take':(x+y)%2?'d':'')+'"></i>'}
+ $('pmap').innerHTML=h}
 function showPiece(){const O=['k','q','r','b','n','p'];let i;do{i=Math.floor(rnd()*6)}while(i===curP);curP=i;const t=O[i],c=rnd()<.5?'w':'b',old=PV.pc,g=makePiece(t,c,PV.M);
  g.scale.setScalar(.001);PV.st.sc.add(g);PV.pc=g;
  if(old)tween(.4,k=>old.scale.setScalar(Math.max(.001,2.1*(1-k)))).then(()=>PV.st.sc.remove(old));
  tween(.8,k=>g.scale.setScalar(Math.max(.001,2.1*bounce(k))),old?0.35:0);
  PV.par.burst(new T.Vector3(0,1.6,0),[0x9ad0ff,0xffffff,0xff9ad5],45,3);
- const pi=$('pinfo');pi.classList.add('swap');setTimeout(()=>{const d=INFO[t];$('pm').textContent=d[1];$('pn').textContent=d[0];$('pd').textContent=d[2];$('pf').textContent=d[3];pi.classList.remove('swap')},old?260:0)}
+ const pi=$('pinfo');pi.classList.add('swap');setTimeout(()=>{const d=INFO[t];$('pm').textContent=d[1];$('pn').textContent=d[0];$('pd').textContent=d[2];$('pf').textContent=d[3];pieceCard(t,c);pi.classList.remove('swap')},old?260:0)}
 function pvInit(){if(PV||!T)return;const cv=$('pv'),st=makeStage(cv,false,true);PV={st,M:mats(),par:makeParts(st.sc,300),pc:null};
  makeBoard(st.sc,5);floorGlow(st.sc,-.6,14);const rg=new T.Mesh(new T.TorusGeometry(2.6,.03,8,90),new T.MeshBasicMaterial({color:0x9ad0ff}));rg.rotation.x=Math.PI/2;rg.position.y=.03;st.sc.add(rg);
- st.cam.position.set(0,4.4,9.8);st.cam.lookAt(0,1.1,0);st.size();showPiece();setInterval(()=>{if(menuOpen)showPiece()},8000)}
-function pvFrame(dt,t){const p=PV.pc;if(p){p.rotation.y+=dt*.75;p.position.y=.02+Math.sin(t*1.6)*.07}
+ const glow=(col,o)=>new T.MeshBasicMaterial({color:col,transparent:true,opacity:o,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide});
+ const ring=(r,w,col,o,y)=>{const m=new T.Mesh(new T.TorusGeometry(r,w,8,100),glow(col,o));m.rotation.x=Math.PI/2;m.position.y=y;st.sc.add(m);return m};
+ PV.rings=[ring(1.35,.045,0xffc533,.95,.04),ring(3.25,.015,0xa77bff,.8,.5),ring(3.7,.012,0x4aa3ff,.6,.9)];PV.rings[1].rotation.x+=.18;PV.rings[2].rotation.x-=.22;
+ const beam=new T.Mesh(new T.CylinderGeometry(.55,1.3,5,40,1,true),glow(0x8fb8ff,.09));beam.position.y=2.5;st.sc.add(beam);PV.beam=beam;
+ PV.orbit=['q','n','r','b','p','k'].map((t,i)=>{const g=makePiece(t,i%2?'b':'w',PV.M);g.scale.setScalar(.6);st.sc.add(g);return g});
+ st.cam.position.set(0,4.6,10);st.cam.lookAt(0,1.2,0);st.size();showPiece();setInterval(()=>{if(menuOpen)showPiece()},8000)}
+function pvFrame(dt,t){PV.orbit.forEach((g,i)=>{const a=t*.22+i*Math.PI/3;g.position.set(Math.cos(a)*3.5,.55+Math.sin(t*1.3+i)*.18,Math.sin(a)*3.5);g.rotation.y+=dt*.8});
+ PV.rings[1].rotation.z+=dt*.35;PV.rings[2].rotation.z-=dt*.25;PV.rings[0].scale.setScalar(1+Math.sin(t*2.4)*.05);PV.beam.material.opacity=.08+Math.sin(t*1.7)*.035;
+ const p=PV.pc;if(p){p.rotation.y+=dt*.75;p.position.y=.02+Math.sin(t*1.6)*.07}
  PV.st.L1.position.set(Math.sin(t*.8)*6,4,Math.cos(t*.8)*6);PV.st.L2.position.set(Math.cos(t*.6)*6,3,-Math.sin(t*.9)*6);
  if(rnd()<.1)PV.par.burst(new T.Vector3((rnd()-.5)*4,.2,(rnd()-.5)*4),0x9ad0ff,1,.7);
  PV.par.update(dt);PV.st.r.render(PV.st.sc,PV.st.cam)}
@@ -3624,44 +3638,44 @@ NS.rar=R;
 NS.chars=[
 {id:'ethan',name:'Ethan',title:'The Rookie',diff:1,dl:'Very Easy',elo:'≈ 250',c:['#c58b4a','#5a3a1c','#ffd9a0'],base:'happy',fx:'confetti',
  chips:['Friendly','Nervous','Learning'],bio:'A passionate chess enthusiast with big dreams but very little experience. He still forgets which way the knight jumps. Can you help him improve?',
- intro:'Ethan joined the club last week. He brought snacks, and a brand new wooden board.',reward:['Rookie Board','Wooden Pieces','C'],ai:{k:'rand',p:.55,pool:8},
+ intro:'Ethan joined the club last week. He brought snacks, and a brand new wooden board.',reward:['Rookie Board','Wooden Pieces','C'],ai:{k:'nova',e:900,d:1,r:40},
  emo:{lost:'happy',check:'happy',lose:'happy'},
  L:{start:['Hey! Good luck. I\'m still learning, so go easy on me!','Okay okay, deep breath... let\'s play!'],check:['Oh! Is that check? I think that\'s check!','Check! ...sorry, was that rude?'],checked:['Eek! My king! Is that allowed?!','Hold on, hold on, let me think!'],lost:['Wait, that was my queen?! ...ugh, okay.','Oh no, I liked that piece!'],took:['I got one! Did you see that?!','Yes! Wait... is it a trap?'],brill:['Whoa, how did you even see that?!'],blund:['Um... I think you left that hanging?'],castle:['Castling! I remember that one!','Tucking the king in. Safety first!'],near:['I\'m in trouble, aren\'t I?'],idle:['I\'ve been practising openings all week.','Is it just me or is this tense?'],lose:['I lost... but that was so fun! Thanks for the game!'],win:['I won?! I actually won?! Sorry!'],draw:['A draw! Not bad for me, right?']}},
 {id:'marcus',name:'Marcus',title:'The Tactician',diff:2,dl:'Easy',elo:'≈ 600',c:['#4a86ff','#0d1a3a','#cfe0ff'],base:'smirk',fx:'metal',
  chips:['Confident','Competitive','Sharp'],bio:'A rising star of the university circuit who treats every game like a final. He studies tactics at breakfast and will happily tell you about it.',
- intro:'Marcus adjusts his glasses. The silver board hums with a faint blue light.',reward:['Tactical Silver Board','Tactical Silver Pieces','U'],ai:{k:'score',lvl:2,pool:3},emo:{lost:'angry'},
+ intro:'Marcus adjusts his glasses. The silver board hums with a faint blue light.',reward:['Tactical Silver Board','Tactical Silver Pieces','U'],ai:{k:'nova',e:1200,d:2,r:30},emo:{lost:'angry'},
  L:{start:['Let\'s see if you can actually back up your confidence.'],check:['Check. Calculated.','Your king looks lonely.'],checked:['A check? Predictable.','Fine. Nice try.'],lost:['Tch. You got that one. Won\'t happen twice.'],took:['Material advantage: mine.','Tactics win games.'],brill:['...Okay. That was actually sharp.'],blund:['Sloppy. I\'ll gladly take it.'],castle:['Solid structure beats flashy play.'],near:['Don\'t get comfortable. I\'m not done.'],idle:['I analyse every game I lose. I haven\'t lost many.','Tempo matters. Don\'t waste it.'],lose:['Good game. You earned it. I\'ll train harder.'],win:['Better luck next time. Study your tactics.'],draw:['A draw. I call that unfinished business.']}},
 {id:'shadow',name:'Shadow',title:'The Phantom',diff:3,dl:'Medium',elo:'≈ 1000',c:['#9b5cff','#150a2c','#e2c8ff'],base:'neutral',fx:'smoke',
  chips:['Mysterious','Silent','Intimidating'],bio:'Nobody has seen his face. Players say the lights flicker when he sits down, and that his moves arrive before you have finished thinking.',
- intro:'The lights dim. Something sits across the board, and it is already looking at you.',reward:['Phantom Board','Phantom Pieces','R'],ai:{k:'old',d:1,r:70},emo:{lost:'neutral',checked:'neutral'},
+ intro:'The lights dim. Something sits across the board, and it is already looking at you.',reward:['Phantom Board','Phantom Pieces','R'],ai:{k:'nova',e:1500,d:2,r:20},emo:{lost:'neutral',checked:'neutral'},
  L:{start:['You won\'t see my next move coming.'],check:['...Check.','The shadows close in.'],checked:['You see me.','Hm. Clever.'],lost:['Take it. It was never mine.','A small price.'],took:['Gone. Like it never existed.'],brill:['...Impressive. Unexpected.'],blund:['You stepped into the dark.'],castle:['Hiding the king. Wise.','Retreat into silence.'],near:['The end is near... for one of us.'],idle:['Silence suits the board.','I\'ve watched you since the first move.'],lose:['You\'ve seen through the dark. Take what you\'ve earned.'],win:['Swallowed by the shadows.'],draw:['Neither light nor dark. Interesting.']}},
 {id:'alexander',name:'Alexander',title:'The Royal Master',diff:3,dl:'Medium-Hard',elo:'≈ 1300',c:['#f2c14e','#3b1020','#ffeaa8'],base:'smirk',fx:'rays',
  chips:['Arrogant','Brilliant','Proud'],bio:'Champion of the royal court for eleven years and absolutely sure nobody will ever take his crown. He has not been checked in a very long time.',
- intro:'Trumpets echo through the marble hall. Alexander does not even look up from his goblet.',reward:['Royal Gold Board','Royal Gold Pieces','R'],ai:{k:'old',d:2,r:45},emo:{lost:'angry',checked:'angry',near:'angry'},
+ intro:'Trumpets echo through the marble hall. Alexander does not even look up from his goblet.',reward:['Royal Gold Board','Royal Gold Pieces','R'],ai:{k:'nova',e:1800,d:2,r:10},emo:{lost:'angry',checked:'angry',near:'angry'},
  L:{start:['Another challenger? How amusing.'],check:['Check. Bow before your king\'s fate.','Your king trembles. Delightful.'],checked:['Hmph. A minor inconvenience.','How dare you!'],lost:['Insolence! You will pay for that piece.'],took:['Naturally. I never miss.','Another piece for my collection.'],brill:['Impossible! Luck, surely.'],blund:['Ha! Amateur. Did you think I\'d miss that?'],castle:['A king must be properly protected.'],near:['No... this cannot be happening to ME!'],idle:['I\'ve beaten kings, you know.','Do try to keep up, peasant.'],lose:['This... is an outrage! ...Fine. You are worthy. Barely.'],win:['As expected. Nobody defeats Alexander.'],draw:['A draw? Preposterous. We shall play again.']}},
 {id:'zero',name:'ZERO',title:'The Cyber Genius',diff:4,dl:'Hard',elo:'≈ 1600',c:['#37e6ff','#04121f','#c8f6ff'],base:'neutral',fx:'glitch',
  chips:['Analytical','Emotionless','Precise'],bio:'An experimental AI that learned chess from ten million games in a single night. It does not hate you. It simply calculates you.',
- intro:'Screens flicker on. A cold voice: "Initialising opponent model."',reward:['Cyber Neon Board','Cyber Neon Pieces','E'],ai:{k:'eng',depth:3,ms:200,slip:.08},emo:{lost:'neutral',checked:'neutral',near:'worried',lose:'sad'},
+ intro:'Screens flicker on. A cold voice: "Initialising opponent model."',reward:['Cyber Neon Board','Cyber Neon Pieces','E'],ai:{k:'eng',depth:6,ms:600,slip:0},emo:{lost:'neutral',checked:'neutral',near:'worried',lose:'sad'},
  L:{start:['Calculating possible outcomes... Your chances are decreasing.'],check:['CHECK. Probability of survival: 12%.','King exposure detected.'],checked:['Threat detected. Recalculating.','Anomaly: check received.'],lost:['Material loss registered. Adjusting evaluation.'],took:['Piece acquired. Advantage +3.1.'],brill:['Error. Move exceeds predicted parameters.'],blund:['Your error: confirmed. Exploiting.'],castle:['King safety protocol executed.'],near:['Warning. Checkmate probability: rising.'],idle:['Processing... Processing...','Human error rate: significant.'],lose:['Defeat acknowledged. Learning from you.'],win:['Outcome as predicted. Victory logged.'],draw:['Result: equilibrium. Recalibrating.']}},
 {id:'victor',name:'Victor',title:'The Grandmaster',diff:4,dl:'Very Hard',elo:'≈ 1900',c:['#e5b73b','#14141a','#fff0c0'],base:'neutral',fx:'spot',
  chips:['Experienced','Calm','Wise'],bio:'Thirty years of tournaments, four national titles and a reputation for never hurrying. Victor has seen every opening, and every mistake that follows.',
- intro:'A single spotlight. Victor folds his hands. "Sit. Let us see what you have learned."',reward:['Grandmaster Board','Grandmaster Pieces','E'],ai:{k:'eng',depth:4,ms:420,slip:.04},emo:{lost:'neutral',checked:'happy'},
+ intro:'A single spotlight. Victor folds his hands. "Sit. Let us see what you have learned."',reward:['Grandmaster Board','Grandmaster Pieces','E'],ai:{k:'eng',depth:8,ms:900,slip:0},emo:{lost:'neutral',checked:'happy'},
  L:{start:['I\'ve played thousands of games. Let\'s see what you\'ve learned.'],check:['Check. A familiar pattern.','Mind your king, young one.'],checked:['Good. You\'re not afraid to attack.'],lost:['A fine capture. Did I overlook it, or allow it?','Now you have me thinking.'],took:['Thirty years teaches you where to look.'],brill:['Remarkable. I haven\'t seen that idea in years.'],blund:['Even strong players hang pieces. Learn from it.'],castle:['Habit. The king first, always.'],near:['Hm. I may have underestimated you.'],idle:['Every game tells a story. What is yours?','Patience wins more games than genius.'],lose:['Well played. The student surpasses the master... for today.'],win:['Experience prevails. Study this game.'],draw:['A fair result between warriors.']}},
 {id:'reaper',name:'Reaper',title:'The Nightmare',diff:5,dl:'Expert',elo:'≈ 2100',c:['#ff2a44','#1a0509','#ffb3bd'],base:'angry',fx:'embers',
  chips:['Ruthless','Aggressive','Feared'],bio:'They say every player who loses to the Reaper never plays the same way again. He attacks relentlessly and he never offers a draw.',
- intro:'The board bleeds crimson. Something very large is smiling at you.',reward:['Nightmare Board','Nightmare Pieces','L'],ai:{k:'eng',depth:5,ms:700,slip:0,aggr:1},emo:{lost:'angry',checked:'angry',near:'worried',lose:'angry'},
+ intro:'The board bleeds crimson. Something very large is smiling at you.',reward:['Nightmare Board','Nightmare Pieces','L'],ai:{k:'eng',depth:10,ms:1300,slip:0,aggr:1},emo:{lost:'angry',checked:'angry',near:'worried',lose:'angry'},
  L:{start:['I\'ll enjoy watching you fall.'],check:['Check. Run.','Bleed, king.'],checked:['You dare?!','Enjoy it while it lasts.'],lost:['You\'ll regret that.','A trifle. I want your king.'],took:['Crushed.','One less. Keep running.'],brill:['...How?! Impossible!'],blund:['Weak. I\'ll feast on that.'],castle:['Hiding won\'t save you.'],near:['NO! I do not lose!'],idle:['Every move brings you closer to the end.','I can smell your fear.'],lose:['...Take it. Your victory won\'t last.'],win:['Another soul claimed.'],draw:['A draw?! Pathetic. Again.']}},
 {id:'orion',name:'Orion',title:'The Celestial',diff:5,dl:'Master',elo:'≈ 2300',c:['#7ad7ff','#070a26','#ffe9a6'],base:'neutral',fx:'stars',
  chips:['Calm','Cosmic','All-seeing'],bio:'Born beneath a falling star, Orion plays as if every game was already written in the sky. He is never in a hurry because he already knows the ending.',
- intro:'The room falls away. Stars drift across a board older than any kingdom.',reward:['Celestial Board','Celestial Pieces','L'],ai:{k:'eng',depth:6,ms:1000,slip:0},emo:{lost:'neutral',checked:'happy',lose:'happy'},
+ intro:'The room falls away. Stars drift across a board older than any kingdom.',reward:['Celestial Board','Celestial Pieces','L'],ai:{k:'eng',depth:12,ms:1700,slip:0},emo:{lost:'neutral',checked:'happy',lose:'happy'},
  L:{start:['The stars foretold this meeting.'],check:['The constellations align. Check.','Your king stands beneath a falling star.'],checked:['I felt that one coming.','Interesting. The sky shifts.'],lost:['Even stars fade. Take it.'],took:['As written.'],brill:['You see beyond the board. Rare.'],blund:['A cloud passes over your sky.'],castle:['The king seeks shelter among the stars.'],near:['Strange... I did not foresee this.'],idle:['Time is a board; we are merely pieces.','Breathe. The universe is patient.'],lose:['The stars have chosen anew. Go well, champion.'],win:['It was written long before we sat.'],draw:['Balance. As the cosmos intended.']}},
 {id:'lucius',name:'Lucius',title:'The Emperor',diff:5,dl:'Legendary',elo:'≈ 2500',c:['#ffc23a','#0b0710','#ffe7a0'],base:'smirk',fx:'gold',
  chips:['Tyrant','Proud','Merciless'],bio:'He crowned himself after beating every master in the empire, and he considers the rest of the world a rounding error. Nobody has taken a piece from him in years.',
- intro:'The throne room goes silent. "You may kneel. Or you may lose standing up."',reward:['Emperor\'s Board','Emperor\'s Pieces','M'],ai:{k:'eng',depth:8,ms:1500,slip:0},emo:{lost:'angry',checked:'angry',near:'angry',lose:'sad'},
+ intro:'The throne room goes silent. "You may kneel. Or you may lose standing up."',reward:['Emperor\'s Board','Emperor\'s Pieces','M'],ai:{k:'eng',depth:14,ms:2400,slip:0},emo:{lost:'angry',checked:'angry',near:'angry',lose:'sad'},
  L:{start:['Kneel, and perhaps I will spare your dignity.'],check:['Check. Your king bows to his emperor.','Tremble.'],checked:['You dare threaten the Emperor?!'],lost:['A pawn\'s worth of insolence. Nothing more.','Take it. I own the entire board.'],took:['As it should be. Everything is mine.'],brill:['...Do not mistake luck for greatness.'],blund:['Pathetic. Even a child would not blunder so.'],castle:['An emperor is never exposed.'],near:['Impossible. I am ETERNAL!'],idle:['I have crowned myself above every master.','You are a footnote in my empire.'],lose:['The crown... slips. Rise, then. For now.'],win:['Bow. As you were always meant to.'],draw:['A draw? Even that is mercy from me.']}},
 {id:'unknown',name:'THE UNKNOWN',title:'The Final One',diff:5,dl:'Impossible',elo:'≈ 2800',c:['#8a5cff','#030308','#ffffff'],base:'neutral',fx:'void',
  chips:['Silent','Unknowable','Final'],bio:'No name. No history. No record of any game it has ever lost. It only appears once every other champion has fallen, and it barely speaks.',
- intro:'Everything goes quiet. The board is no longer a board. It is looking at you.',reward:['The Unknown Board','The Unknown Chess Set','X'],ai:{k:'eng',depth:12,ms:2600,slip:0},emo:{},
+ intro:'Everything goes quiet. The board is no longer a board. It is looking at you.',reward:['The Unknown Board','The Unknown Chess Set','X'],ai:{k:'eng',depth:18,ms:3500,slip:0},emo:{},
  L:{start:['...','Begin.'],check:['Check.'],checked:['...'],lost:['Hm.'],took:['Yes.'],brill:['...You see it.'],blund:['No.'],castle:['...'],near:['Interesting.'],idle:['...','Still here?'],lose:['...You are real.'],win:['As expected.'],draw:['Again.']}}
 ];
 /* ---------- piece sets (white / black gradient fills) and board skins ---------- */
@@ -3792,8 +3806,8 @@ window.computerMove=function(){if(!NS.active||!NS.match)return _cm.apply(this,ar
  if((view3&&G.pend>0)||Date.now()<fxLock){setTimeout(computerMove,150);return}
  const moves=game.moves({verbose:true});if(!moves.length)return;NS.thinking=true;const c=NS.match.c,g0=game.history().length,t0=Date.now(),minT=800+Math.random()*800,a=c.ai;
  const go=m=>setTimeout(()=>{NS.thinking=false;if(NS.active&&NS.match&&NS.match.c===c&&!gameEnded&&game.history().length===g0)makeMove({from:m.from,to:m.to,promotion:m.promotion||'q'})},Math.max(0,minT-(Date.now()-t0)));
- if(a.k==='eng'){const f=moves[0];engAsk(game.fen(),{from:f.from,to:f.to,promo:f.promotion},{maxDepth:a.depth,timeMs:a.ms,verify:false},r=>go(fromEng(c,moves,r)||searchBest(moves,{d:2,r:0})))}
- else if(window.novaBot&&a.k!=='rand'&&a.k!=='score')novaBot(game.fen(),a.d>=3?1900:1300).then(m=>go(m||moves[0]));
+ if(a.k==='eng'){const f=moves[0];engAsk(game.fen(),{from:f.from,to:f.to,promo:f.promotion},{maxDepth:a.depth,timeMs:a.ms,verify:false},r=>{const e=fromEng(c,moves,r);e?go(e):window.novaBot?novaBot(game.fen(),1900).then(m=>go(m||moves[0])):go(moves[0])})}
+ else if(window.novaBot&&a.k!=='rand'&&a.k!=='score')novaBot(game.fen(),a.e||1900).then(m=>go(m||moves[0]));
   else go(pickOld(c,moves))};
 /* ---------- hooks into the existing game ---------- */
 const VAL={p:1,n:3,b:3,r:5,q:9},_mm=window.makeMove;
@@ -4876,33 +4890,51 @@ html #menu #mComp,html #menu .mg2{background-image:linear-gradient(135deg,#8fca5
 #menu .mleft:has(#sMini.on),#menu .mleft:has(#sMiniOpt.on){overflow-y:auto;justify-content:safe flex-end}
 @media(max-height:900px){#menu .mleft:has(#sMini.on)>:not(.mscr),#menu .mleft:has(#sMiniOpt.on)>:not(.mscr){display:none}}
 #menu .mleft{padding-bottom:84px!important;box-sizing:border-box}
+#pinfo{width:min(290px,32vw)!important;padding:14px!important;border-radius:20px!important;font-size:12.5px!important;background:linear-gradient(160deg,#2b2f4ae6,#10121ce6)!important;border:1px solid #a9b6ff3d!important;box-shadow:0 18px 50px #000c,0 0 34px #6a5cff33,inset 0 1px 0 #ffffff22!important}
+#pinfo .phead{display:flex;align-items:center;gap:11px}#pic{flex:none;width:52px;height:52px;border-radius:15px;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 35% 25%,#8ea0ff,#3b3f8f);box-shadow:0 0 18px #7d8cff66}#pic svg{width:42px;height:42px}
+#pinfo h3{font-size:21px!important;font-weight:900;margin:0!important}#pinfo .pmeta{color:#ffd34d;text-transform:uppercase;font-size:10px}
+#pbar{height:6px;border-radius:9px;background:#ffffff17;margin:10px 0;overflow:hidden}#pbar i{display:block;height:100%;width:0;border-radius:9px;background:linear-gradient(90deg,#4aa3ff,#a77bff,#ffc533);transition:width .6s ease}
+#pinfo .pbody{display:flex;gap:10px;align-items:center}#pmap{flex:none;display:grid;grid-template-columns:repeat(5,13px);grid-auto-rows:13px;gap:2px}#pmap i{border-radius:3px;background:#ffffff1a}#pmap i.d{background:#ffffff0d}#pmap i.on{background:#81d64c;box-shadow:0 0 6px #81d64c99}#pmap i.take{background:#ff6b6b}#pmap i.me{background:#ffc533;box-shadow:0 0 8px #ffc533}
+#pinfo #pd{display:block!important}#pinfo #pf{display:block!important;margin-top:10px;padding:8px 10px;border-radius:11px;background:#ffffff0f;color:#aeb6d6;font-size:11.5px}#pf::before{content:"💡 "}
+@media(max-width:800px){#pinfo{width:min(250px,calc(100vw - 205px))!important;max-height:none!important;padding:10px!important}#pinfo #pf,#pinfo #pd{display:none!important}#pinfo .pbody{justify-content:center}#pic{width:40px;height:40px}#pic svg{width:32px;height:32px}#pinfo h3{font-size:17px!important}}
 </style>
 <script>
 /* ===== Character avatars ===== */
 (function(){
 const O={skin:['#ffe0c2','#f1c27d','#d9a066','#b07848','#8d5524','#5a3418'],
-hair:['none','short','long','curly','spiky','bun','mohawk'],hairCol:['#1d1a19','#5a3825','#b5651d','#e6be5a','#d9d9d9','#d9483b','#4a7dff','#ff6fb1'],
+hair:['none','short','long','curly','spiky','bun','mohawk','afro','ponytail','pigtails'],hairCol:['#1d1a19','#5a3825','#b5651d','#e6be5a','#d9d9d9','#d9483b','#4a7dff','#ff6fb1'],
 eyes:['dots','happy','wink','wide'],mouth:['smile','grin','open','flat'],
-glasses:['none','round','square','shades'],hat:['none','cap','beanie','crown','santa','headphones'],
+glasses:['none','round','square','shades','star'],hat:['none','cap','beanie','crown','santa','headphones','tophat','wizard','halo'],brows:['none','soft','raised','serious'],bg:['none','#2b3a67','#6a3fd0','#1f8a70','#c2413b','#d98a1f','#d6488f','#101218'],
 extra:['none','beard','moustache','freckles','earrings','bowtie'],shirt:['#81b64c','#4aa3ff','#e5484d','#a06bff','#ffc533','#f2f2f2','#2b2d35','#ff6fb1']};
-const NAMES={skin:'Skin',hair:'Hair',hairCol:'Hair colour',eyes:'Eyes',mouth:'Mouth',glasses:'Glasses',hat:'Hat',extra:'Extras',shirt:'Top'};
-const def=()=>({skin:'#f1c27d',hair:'short',hairCol:'#5a3825',eyes:'dots',mouth:'smile',glasses:'none',hat:'none',extra:'none',shirt:'#81b64c'});
+const NAMES={skin:'Skin',hair:'Hair',hairCol:'Hair colour',eyes:'Eyes',mouth:'Mouth',glasses:'Glasses',hat:'Hat',brows:'Brows',bg:'Backdrop',extra:'Extras',shirt:'Top'};
+const def=()=>({skin:'#f1c27d',hair:'short',hairCol:'#5a3825',eyes:'dots',mouth:'smile',glasses:'none',hat:'none',brows:'none',bg:'none',extra:'none',shirt:'#81b64c'});
 function svg(l){const v=Object.assign(def(),l);for(const k in O)if(!O[k].includes(v[k]))v[k]=def()[k];/* only known values are ever drawn */
  const h=v.hairCol,p=(d,f,x)=>'<path d="'+d+'" fill="'+f+'" '+(x||'')+'/>',c=(x,y,r,f)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+f+'"/>',ln=(d,col,w)=>p(d,'none','stroke="'+(col||'#2a1c14')+'" stroke-width="'+(w||3)+'" stroke-linecap="round"');
  const HB={long:p('M22 45Q20 14 50 14T78 45L80 82H20Z',h),bun:c(50,13,10,h)};
- const HF={short:p('M27 45Q24 18 50 19T73 45Q66 30 50 31T27 45Z',h),long:p('M27 45Q26 18 50 19T73 45Q62 27 45 30Q35 33 27 45Z',h),bun:p('M27 45Q24 18 50 19T73 45Q66 29 50 29T27 45Z',h),
+ HB.afro=c(50,36,31,h);HB.ponytail=p('M68 30Q92 34 84 70Q74 60 70 48Z',h);HB.pigtails=c(20,52,11,h)+c(80,52,11,h);
+ const HF={afro:p('M27 45Q26 22 50 22T73 45Q62 31 50 31T27 45Z',h),ponytail:p('M27 45Q24 18 50 19T73 45Q66 29 50 29T27 45Z',h),pigtails:p('M27 45Q24 18 50 19T73 45Q62 32 50 24Q40 32 27 45Z',h),short:p('M27 45Q24 18 50 19T73 45Q66 30 50 31T27 45Z',h),long:p('M27 45Q26 18 50 19T73 45Q62 27 45 30Q35 33 27 45Z',h),bun:p('M27 45Q24 18 50 19T73 45Q66 29 50 29T27 45Z',h),
   curly:[[30,34],[36,24],[47,20],[59,21],[68,28],[72,38],[28,43]].map(a=>c(a[0],a[1],8,h)).join(''),spiky:p('M27 44L25 25L36 29L38 13L48 25L58 11L62 26L76 20L73 44Q62 30 50 31T27 44Z',h),mohawk:p('M43 33Q38 8 52 8T58 33Z',h)};
  const E={dots:c(40,47,3.5,'#2a1c14')+c(60,47,3.5,'#2a1c14'),happy:ln('M35 48q5-6 10 0')+ln('M55 48q5-6 10 0'),wink:c(40,47,3.5,'#2a1c14')+ln('M55 47h10'),wide:c(40,47,6,'#fff')+c(60,47,6,'#fff')+c(40,48,3,'#2a1c14')+c(60,48,3,'#2a1c14')};
  const M={smile:ln('M41 61q9 8 18 0'),grin:p('M39 59h22q-2 12-11 12T39 59Z','#fff','stroke="#2a1c14" stroke-width="2"'),open:c(50,63,5,'#6b2b2b'),flat:ln('M43 63h14')};
- const G={round:'<g fill="none" stroke="#222" stroke-width="2.5"><circle cx="40" cy="47" r="8"/><circle cx="60" cy="47" r="8"/><path d="M48 47h4"/></g>',square:'<g fill="none" stroke="#222" stroke-width="2.5"><rect x="31" y="40" width="17" height="13" rx="2"/><rect x="52" y="40" width="17" height="13" rx="2"/><path d="M48 45h4"/></g>',shades:p('M30 42h40v5q-2 9-10 8t-9-9h-2q-1 8-9 9T30 47Z','#111')};
- const H={cap:p('M27 36Q28 14 50 14T73 36Z','#e5484d')+p('M50 32h34q2 7-6 7H50Z','#b8343a'),beanie:p('M26 37Q24 11 50 11T74 37Z','#4a6fd0')+p('M25 31h50v9H25Z','#35539e'),crown:p('M29 29L27 8L40 18L50 5L60 18L73 8L71 29Z','#ffd34d','stroke="#a9780a" stroke-width="2"'),
+ const BR={soft:ln('M34 40q6-3 12 0','#3b2618',2.5)+ln('M54 40q6-3 12 0','#3b2618',2.5),raised:ln('M34 38q6-6 12-2','#3b2618',2.5)+ln('M54 36q6-4 12 2','#3b2618',2.5),serious:ln('M34 37l12 4','#3b2618',3)+ln('M66 37l-12 4','#3b2618',3)};
+ const star=x=>p('M'+x+' 37l3 7h7l-5 5 2 8-7-4-7 4 2-8-5-5h7Z','#ff5fa2','stroke="#222" stroke-width="1.5"');
+ const G={star:star(40)+star(60)+ln('M46 46h8','#222',2),round:'<g fill="none" stroke="#222" stroke-width="2.5"><circle cx="40" cy="47" r="8"/><circle cx="60" cy="47" r="8"/><path d="M48 47h4"/></g>',square:'<g fill="none" stroke="#222" stroke-width="2.5"><rect x="31" y="40" width="17" height="13" rx="2"/><rect x="52" y="40" width="17" height="13" rx="2"/><path d="M48 45h4"/></g>',shades:p('M30 42h40v5q-2 9-10 8t-9-9h-2q-1 8-9 9T30 47Z','#111')};
+ const H={tophat:p('M33 30V4h34v26Z','#1b1c22')+p('M22 29h56v7H22Z','#1b1c22')+p('M33 22h34v6H33Z','#d6283a'),wizard:p('M26 34L52 0L74 34Z','#4b3fb5')+p('M20 32h60v7H20Z','#352c86')+c(48,20,3,'#ffd34d')+c(58,27,2,'#ffd34d'),halo:'<ellipse cx="50" cy="11" rx="21" ry="6" fill="none" stroke="#ffd34d" stroke-width="4"/>',cap:p('M27 36Q28 14 50 14T73 36Z','#e5484d')+p('M50 32h34q2 7-6 7H50Z','#b8343a'),beanie:p('M26 37Q24 11 50 11T74 37Z','#4a6fd0')+p('M25 31h50v9H25Z','#35539e'),crown:p('M29 29L27 8L40 18L50 5L60 18L73 8L71 29Z','#ffd34d','stroke="#a9780a" stroke-width="2"'),
   santa:p('M27 32Q34 6 62 10T85 40Q72 28 71 32Z','#d6283a')+p('M25 29h50v9H25Z','#fff')+c(84,41,6,'#fff'),headphones:ln('M24 50Q22 14 50 14T76 50','#222',5)+p('M19 43h11v18H19ZM70 43h11v18H70Z','#e5484d')};
  const X={beard:p('M28 52Q30 82 50 82T72 52Q66 66 50 57T28 52Z',h),moustache:p('M50 56q-8-4-14 4q9 3 14-1q5 4 14 1q-6-8-14-4Z',h),freckles:[34,39,44,56,61,66].map((x,i)=>c(x,55+(i%2)*3,1.3,'#9a5a32')).join(''),earrings:c(27,59,3,'#ffd34d')+c(73,59,3,'#ffd34d'),bowtie:p('M50 85L37 78V93ZM50 85L63 78V93Z','#d6283a')};
- return '<svg viewBox="0 0 100 100" style="width:100%;height:100%;display:block;border-radius:50%">'+(HB[v.hair]||'')+p('M17 100Q20 74 50 74T83 100Z',v.shirt)+p('M43 64h14v16q-7 7-14 0Z',v.skin)+c(28,50,6,v.skin)+c(72,50,6,v.skin)+'<ellipse cx="50" cy="48" rx="23" ry="26" fill="'+v.skin+'"/>'+(E[v.eyes]||'')+ln('M48 53q2 3 4 0','#0004',2)+(v.extra==='beard'?X.beard:'')+(M[v.mouth]||'')+(HF[v.hair]||'')+(v.extra!=='beard'&&X[v.extra]||'')+(G[v.glasses]||'')+(H[v.hat]||'')+'</svg>'}
+ return '<svg viewBox="0 0 100 100" style="width:100%;height:100%;display:block;border-radius:50%">'+(v.bg==='none'?'':c(50,50,50,v.bg))+(HB[v.hair]||'')+p('M17 100Q20 74 50 74T83 100Z',v.shirt)+p('M43 64h14v16q-7 7-14 0Z',v.skin)+c(28,50,6,v.skin)+c(72,50,6,v.skin)+'<ellipse cx="50" cy="48" rx="23" ry="26" fill="'+v.skin+'"/>'+(E[v.eyes]||'')+ln('M48 53q2 3 4 0','#0004',2)+(v.extra==='beard'?X.beard:'')+(M[v.mouth]||'')+(HF[v.hair]||'')+(BR[v.brows]||'')+(v.extra!=='beard'&&X[v.extra]||'')+(G[v.glasses]||'')+(H[v.hat]||'')+'</svg>'}
 function editor(box,draft,done){let tab='skin';
- const draw=()=>{const v=Object.assign(def(),draft.look||{});box.innerHTML='<div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:8px">'+Object.keys(O).map(k=>'<button type="button" data-t="'+k+'" style="padding:6px 10px;border-radius:9px;border:0;cursor:pointer;font-weight:700;color:#fff;background:'+(k===tab?'#81b64c':'#3b3935')+'">'+NAMES[k]+'</button>').join('')+'</div><div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center">'+
-  O[tab].map(x=>'<button type="button" data-v="'+x+'" style="width:52px;height:52px;padding:2px;border-radius:50%;cursor:pointer;border:3px solid '+(v[tab]===x?'#ffd34d':'transparent')+';background:'+(x[0]==='#'?x:'#4a4d57')+'">'+(x[0]==='#'?'':svg(Object.assign({},v,{[tab]:x})))+'</button>').join('')+'</div>'};
- box.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.t)tab=b.dataset.t;else{draft.look=Object.assign(def(),draft.look||{},{[tab]:b.dataset.v});done()}draw()};draw()}
+ const cur=()=>Object.assign(def(),draft.look||{});
+ const draw=()=>{const v=cur(),row=box.querySelector('.ch-tabs'),x=row?row.scrollLeft:0;
+  box.innerHTML='<div class="ch-stage"><div class="ch-big">'+svg(v)+'</div><div class="ch-side"><button type="button" data-a="rand">🎲 Surprise me</button><button type="button" data-a="reset">↺ Reset</button></div></div>'+
+  '<div class="ch-tabs">'+Object.keys(O).map(k=>'<button type="button" data-t="'+k+'"'+(k===tab?' class="on"':'')+'>'+NAMES[k]+'</button>').join('')+'</div><div class="ch-grid">'+
+  O[tab].map(o=>'<button type="button" data-v="'+o+'"'+(v[tab]===o?' class="on"':'')+'>'+(o[0]==='#'?'<i style="background:'+o+'"></i>':svg(Object.assign({},v,{[tab]:o}))+'<small>'+o+'</small>')+'</button>').join('')+'</div>';
+  box.querySelector('.ch-tabs').scrollLeft=x};
+ box.onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.t){tab=d.t;return draw()}
+  if(d.a==='rand'){const l={};for(const k in O)l[k]=O[k][Math.random()*O[k].length|0];draft.look=l}else if(d.a==='reset')draft.look=def();else draft.look=Object.assign(cur(),{[tab]:d.v});
+  done();draw()};draw()}
+document.head.insertAdjacentHTML('beforeend','<style>.nvav{padding:0!important;display:inline-flex!important;align-items:center;justify-content:center;overflow:hidden}.nvav>svg,.nvav>img{width:82%!important;height:82%!important}.nvav>svg[viewBox="0 0 100 100"]{width:100%!important;height:100%!important}#nvLook button{font-family:inherit;color:#fff;cursor:pointer;border:0}.ch-stage{display:flex;gap:14px;align-items:center;justify-content:center;margin-bottom:12px}.ch-big{width:132px;height:132px;border-radius:50%;background:radial-gradient(circle at 35% 25%,#5b6280,#262938);box-shadow:0 10px 30px #0009,0 0 0 3px #ffd34d88;overflow:hidden;flex:none}.ch-side{display:flex;flex-direction:column;gap:8px}#nvLook .ch-side button{padding:10px 14px;border-radius:12px;font-weight:800;background:linear-gradient(#5d606c,#3f424c);box-shadow:0 3px 0 #25272e}.ch-tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;margin-bottom:8px}#nvLook .ch-tabs button{flex:none;padding:8px 14px;border-radius:999px;font-weight:800;background:#ffffff14}#nvLook .ch-tabs button.on{background:#81b64c}.ch-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}#nvLook .ch-grid button{padding:6px 4px;border-radius:14px;background:#ffffff0f;border:2px solid transparent}#nvLook .ch-grid button.on{border-color:#ffd34d;background:#ffd34d22}.ch-grid svg{width:100%!important;aspect-ratio:1;height:auto!important}.ch-grid small{display:block;font-size:10px;opacity:.7;text-transform:capitalize}.ch-grid i{display:block;width:100%;aspect-ratio:1;border-radius:50%;box-shadow:inset 0 0 0 2px #ffffff40}</style>');
 const opp={};
 function card(color,l){const el=document.querySelector('#'+(color==='w'?'white':'black')+'Player .avatar');if(!el)return;if(el.dataset.orig===undefined)el.dataset.orig=el.innerHTML;opp[color]=el.dataset.name=document.getElementById(color==='w'?'whiteName':'blackName').textContent;el.innerHTML=svg(l)}
 /* your character on your player card during a game */
@@ -4918,21 +4950,24 @@ document.head.insertAdjacentHTML('beforeend','<style>.nvcard.wide{max-width:calc
 /* ===== Mini games: King of the Hill, Three-Check, 5x4 Mini Chess ===== */
 (function(){
 'use strict';
-const V={koth:{n:'King of the Hill',d:'Checkmate, or get your king to a centre square.',w:8,h:8},
+const V={atomic:{n:'Atomic',d:'Captures explode. Blow up the enemy king to win.',w:8,h:8},
+zh:{n:'Crazyhouse',d:'Drop the pieces you capture back onto the board.',w:8,h:8},
+koth:{n:'King of the Hill',d:'Checkmate, or get your king to a centre square.',w:8,h:8},
 three:{n:'Three-Check',d:'Checkmate, or give check three times.',w:8,h:8},
 mini:{n:'5×8 Mini Chess',d:'One rook, knight, bishop, queen and king, plus five pawns.',w:5,h:8}};
 function start(k){const {w,h}=V[k],b=Array(w*h).fill('');
  const back=k==='mini'?'rnbqk':'rnbqkbnr';
  for(let f=0;f<w;f++){b[f]=back[f];b[w+f]='p';b[(h-2)*w+f]='P';b[(h-1)*w+f]=back[f].toUpperCase()}
- const s={k,w,h,b,t:'w',c:k==='mini'?'':'KQkq',ep:-1,half:0,chk:{w:0,b:0},seen:{}};s.seen[key(s)]=1;return s}
-const key=s=>s.b.join(',')+s.t+s.c+s.ep+s.chk.w+s.chk.b,col=p=>p?(p<'a'?'w':'b'):'',opp=c=>c==='w'?'b':'w';
+ const s={k,w,h,b,t:'w',c:k==='mini'?'':'KQkq',ep:-1,half:0,chk:{w:0,b:0},seen:{},hand:{w:'',b:''},pro:[]};s.seen[key(s)]=1;return s}
+const key=s=>s.b.join(',')+s.t+s.c+s.ep+s.chk.w+s.chk.b+(s.hand?s.hand.w+'/'+s.hand.b:''),col=p=>p?(p<'a'?'w':'b'):'',opp=c=>c==='w'?'b':'w';
 const N=[[1,2],[2,1],[2,-1],[1,-2],[-1,-2],[-2,-1],[-2,1],[-1,2]],D=[[1,1],[1,-1],[-1,1],[-1,-1]],O=[[1,0],[-1,0],[0,1],[0,-1]],A=D.concat(O);
 function attacked(s,i,by){const {w,h,b}=s,x=i%w,y=i/w|0,at=(dx,dy)=>{const X=x+dx,Y=y+dy;return X<0||Y<0||X>=w||Y>=h?null:b[Y*w+X]},is=(p,t)=>p&&col(p)===by&&t.includes(p.toLowerCase());
  const py=by==='w'?1:-1;if(is(at(1,py),'p')||is(at(-1,py),'p'))return true;
- if(N.some(d=>is(at(d[0],d[1]),'n'))||A.some(d=>is(at(d[0],d[1]),'k')))return true;
+ if(N.some(d=>is(at(d[0],d[1]),'n'))||(s.k!=='atomic'&&A.some(d=>is(at(d[0],d[1]),'k'))))return true;
  for(const [set,t] of[[D,'bq'],[O,'rq']])for(const [dx,dy] of set)for(let n=1;;n++){const p=at(dx*n,dy*n);if(p===null)break;if(p){if(is(p,t))return true;break}}
  return false}
-const inCheck=(s,c)=>{const i=s.b.indexOf(c==='w'?'K':'k');return i>=0&&attacked(s,i,opp(c))};
+const touching=(s,i,j)=>Math.abs(i%s.w-j%s.w)<=1&&Math.abs((i/s.w|0)-(j/s.w|0))<=1;
+const inCheck=(s,c)=>{const i=s.b.indexOf(c==='w'?'K':'k');if(i<0)return false;if(s.k==='atomic'){const j=s.b.indexOf(c==='w'?'k':'K');if(j>=0&&touching(s,i,j))return false}return attacked(s,i,opp(c))};
 function pseudo(s){const {w,h,b,t}=s,out=[];
  for(let i=0;i<b.length;i++){const p=b[i];if(col(p)!==t)continue;const x=i%w,y=i/w|0,q=p.toLowerCase(),
   add=(to,o)=>out.push(Object.assign({f:i,to},o)),on=(X,Y)=>X>=0&&Y>=0&&X<w&&Y<h;
@@ -4945,16 +4980,25 @@ function pseudo(s){const {w,h,b,t}=s,out=[];
     if(s.c.includes(t==='w'?'K':'k')&&!b[i+1]&&!b[i+2]&&!attacked(s,i+1,o))add(i+2,{cas:[i+3,i+1]});
     if(s.c.includes(t==='w'?'Q':'q')&&!b[i-1]&&!b[i-2]&&!b[i-3]&&!attacked(s,i-1,o))add(i-2,{cas:[i-4,i-1]})}
   }else for(const [dx,dy] of q==='b'?D:q==='r'?O:A)for(let n=1;;n++){const X=x+dx*n,Y=y+dy*n;if(!on(X,Y))break;const c=col(b[Y*w+X]);if(c!==t)add(Y*w+X);if(c)break}}
+ if(s.k==='zh')for(const q of new Set(s.hand[t]))for(let to=0;to<b.length;to++)if(!b[to]&&!(q==='p'&&(to<w||to>=w*(h-1))))out.push({f:'@'+q,to,drop:q});
  return out}
-function play(s,m){const b=s.b.slice(),p=b[m.f],cap=b[m.to]||m.ep,t=s.t;b[m.to]=m.pr?(t==='w'?m.pr.toUpperCase():m.pr):p;b[m.f]='';
+function play(s,m){const b=s.b.slice(),t=s.t,p=m.drop?(t==='w'?m.drop.toUpperCase():m.drop):b[m.f],cap=b[m.to]||m.ep;let hand=s.hand,pro=s.pro,boom=null;
+ if(s.k==='zh'){hand={w:hand.w,b:hand.b};
+  if(m.drop)hand[t]=hand[t].replace(m.drop,'');else{if(cap){const at=m.ep?m.to+(t==='w'?s.w:-s.w):m.to;hand[t]+=m.ep||pro.includes(at)?'p':b[at].toLowerCase()}
+   const was=pro.includes(m.f);pro=pro.filter(x=>x!==m.f&&x!==m.to);if(was||m.pr)pro.push(m.to)}}
+ b[m.to]=m.pr?(t==='w'?m.pr.toUpperCase():m.pr):p;if(!m.drop)b[m.f]='';
  if(m.ep)b[m.to+(t==='w'?s.w:-s.w)]='';if(m.cas){b[m.cas[1]]=b[m.cas[0]];b[m.cas[0]]=''}
- let c=s.c;if(c){const lose={60:'KQ',4:'kq',63:'K',56:'Q',7:'k',0:'q'};for(const sq of[m.f,m.to])if(lose[sq])for(const ch of lose[sq])c=c.replace(ch,'')}
- const n={k:s.k,w:s.w,h:s.h,b,t:opp(t),c,ep:m.dbl?(m.f+m.to)/2:-1,half:cap||p.toLowerCase()==='p'?0:s.half+1,chk:{w:s.chk.w,b:s.chk.b},seen:s.seen};
+ if(s.k==='atomic'&&cap){boom=[];for(let i=0;i<b.length;i++)if(b[i]&&touching(s,i,m.to)&&(i===m.to||b[i].toLowerCase()!=='p')){boom.push(i);b[i]=''}}
+ let c=s.c;if(c){const lose={60:'KQ',4:'kq',63:'K',56:'Q',7:'k',0:'q'};for(const sq of[m.f,m.to].concat(boom||[]))if(lose[sq])for(const ch of lose[sq])c=c.replace(ch,'')}
+ const n={k:s.k,w:s.w,h:s.h,b,t:opp(t),c,ep:m.dbl?(m.f+m.to)/2:-1,half:cap||p.toLowerCase()==='p'?0:s.half+1,chk:{w:s.chk.w,b:s.chk.b},seen:s.seen,hand,pro,boom};
  if(inCheck(n,n.t))n.chk[t]++;return n}
-const moves=s=>pseudo(s).filter(m=>!inCheck(play(s,m),s.t));
+const gone=(s,c)=>s.b.indexOf(c==='w'?'K':'k')<0;
+const moves=s=>pseudo(s).filter(m=>{if(s.k!=='atomic')return!inCheck(play(s,m),s.t);
+ if(s.b[m.to]&&s.b[m.f].toLowerCase()==='k')return false;const n=play(s,m);return!gone(n,s.t)&&(gone(n,opp(s.t))||!inCheck(n,s.t))});
 const HILL=[27,28,35,36];
 /* result for the position: null, 'w', 'b' or 'draw' */
 function result(s,list){const last=opp(s.t);
+ if(s.k==='atomic'&&gone(s,s.t))return last;
  if(s.k==='koth'&&HILL.includes(s.b.indexOf(last==='w'?'K':'k')))return last;
  if(s.k==='three'&&s.chk[last]>=3)return last;
  if(!(list||moves(s)).length)return inCheck(s,s.t)?last:'draw';
@@ -4965,21 +5009,23 @@ function commit(s,m){const n=play(s,m);n.seen=Object.assign({},s.seen);const k=k
 const VAL={p:100,n:300,b:320,r:500,q:900,k:0};
 function score(s){let v=0;for(let i=0;i<s.b.length;i++){const p=s.b[i];if(!p)continue;const q=p.toLowerCase(),x=i%s.w,y=i/s.w|0,mid=-(Math.abs(x-(s.w-1)/2)+Math.abs(y-(s.h-1)/2));
   let e=VAL[q]+(q==='k'?(s.k==='koth'?mid*45:0):mid*6);v+=col(p)===s.t?e:-e}
+ if(s.k==='zh')for(const c of['w','b'])for(const q of s.hand[c])v+=c===s.t?VAL[q]:-VAL[q];
  if(s.k==='three'){const w=[0,120,400];v+=(w[s.chk[s.t]]||0)-(w[s.chk[opp(s.t)]]||0)}return v}
 function search(s,d,a,b,ply,end){const last=opp(s.t);
+ if(s.k==='atomic'&&gone(s,s.t))return -1e5+ply;
  if((s.k==='koth'&&HILL.includes(s.b.indexOf(last==='w'?'K':'k')))||(s.k==='three'&&s.chk[last]>=3))return -1e5+ply;
  const L=moves(s);if(!L.length)return inCheck(s,s.t)?-1e5+ply:0;
  if(d<=0){const st=score(s);if(d<=-3||st>=b)return st;if(st>a)a=st}
  L.sort((m,n)=>(VAL[(s.b[n.to]||' ').toLowerCase()]||0)-(VAL[(s.b[m.to]||' ').toLowerCase()]||0));
  for(const m of L){if(d<=0&&!s.b[m.to])continue;if(Date.now()>end)break;const v=-search(play(s,m),d-1,-b,-a,ply+1,end);if(v>a)a=v;if(a>=b)break}return a}
-function bot(s,elo){const L=moves(s),depth=elo<700?1:elo<1300?2:elo<1900?3:4,noise=Math.max(0,2000-elo)/4,end=Date.now()+1500;
+function bot(s,elo){const L=moves(s),depth=elo<700?1:elo<1300?2:elo<1900?3:4,noise=Math.max(0,2000-elo)/4,end=Date.now()+(elo>=1900?3000:1500);
  let best=L[0],bv=-1e9;for(const m of L.sort(()=>Math.random()-.5)){const v=-search(play(s,m),depth-1,-1e6,1e6,1,end)+(Math.random()-.5)*noise;if(v>bv){bv=v;best=m}}return best}
 if(typeof module!=='undefined'){module.exports={start,moves,play,commit,bot,result};return}
 /* a copy of the rules and bot runs in a worker, so the screen never freezes while it thinks */
 let bw=null,bn=0;const waiting={},code=document.currentScript.textContent;
 try{const src=code.slice(code.indexOf('const V={'),code.indexOf("if(typeof module!=='undefined')"))+';onmessage=e=>{const d=e.data;postMessage({id:d.id,m:bot(d.s,d.elo)})}';
  bw=new Worker(URL.createObjectURL(new Blob([src],{type:'text/javascript'})));bw.onmessage=e=>{const d=e.data;waiting[d.id]&&waiting[d.id](d.m);delete waiting[d.id]};bw.onerror=()=>{bw=null;for(const k in waiting){waiting[k](null);delete waiting[k]}}}catch(e){}
-function botAsync(s,strength){const later=()=>new Promise(r=>setTimeout(()=>r(bot(s,strength)),30));if(!bw)return later();
+function botAsync(s,strength){const later=()=>new Promise(r=>setTimeout(()=>r(bot(s,Math.min(strength,1200))),30));if(!bw)return later();
  return new Promise(res=>{const id=++bn;waiting[id]=m=>m?res(m):later().then(res);bw.postMessage({id,s,elo:strength})})}
 /* for the normal game: take a FEN, return {from,to,promotion} */
 window.novaBot=(f,strength)=>{const [rows,t,c,ep,half]=f.split(' '),b=[];for(const ch of rows.replace(/\//g,''))if(ch>='1'&&ch<='8')for(let i=0;i<+ch;i++)b.push('');else b.push(ch);
@@ -5000,9 +5046,11 @@ function channel(name,onMsg,onOpen){const cfg=window.NovaAuth.sb,ws=new WebSocke
 const myLook=()=>window.NovaAuth&&NovaAuth.user&&NovaAuth.user.profile.look||null;
 /* flags beside names in ranked online games */
 let fch=null,fiv=0;
-window.showFlags=function(g){try{fch&&fch.close();clearInterval(fiv);const me=g.you,set=(c,code)=>{const el=document.getElementById(c==='w'?'whiteName':'blackName'),p=c==='w'?g.white:g.black;if(el&&el.textContent.startsWith(p.name))el.innerHTML=esc(el.textContent)+flag(code)};
+let flags={};
+setInterval(()=>{try{if(mode!=='online'||document.body.classList.contains('mm'))return;for(const c of['w','b']){const el=document.getElementById(c==='w'?'whiteName':'blackName');if(el&&flags[c]&&!el.querySelector('img'))el.insertAdjacentHTML('beforeend',flag(flags[c]))}}catch(e){}},800);
+window.showFlags=function(g){try{flags={};flags[g.you]=cc();fch&&fch.close();clearInterval(fiv);const me=g.you,set=(c,code)=>{const el=document.getElementById(c==='w'?'whiteName':'blackName'),p=c==='w'?g.white:g.black;if(el&&el.textContent.startsWith(p.name))el.innerHTML=esc(el.textContent)+flag(code)};
  set(me,cc());const hi=()=>fch.send({c:me,cc:cc(),look:myLook()});let n=0;
- fch=channel('flag-'+g.id,m=>{if(m.c!==me){set(m.c,m.cc);window.LOOK&&m.look&&LOOK.card(m.c,m.look);hi()}},()=>{hi();fiv=setInterval(()=>{if(++n>5)clearInterval(fiv);else hi()},1500)})}catch(e){}};
+ fch=channel('flag-'+g.id,m=>{if(m.c!==me){flags[m.c]=m.cc;set(m.c,m.cc);window.LOOK&&m.look&&LOOK.card(m.c,m.look);hi()}},()=>{hi();fiv=setInterval(()=>{if(++n>5)clearInterval(fiv);else hi()},1500)})}catch(e){}};
 /* ---- screen ---- */
 const esc=x=>String(x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),G={k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'};
 let ov,S,kind,me,vs,elo,sel=-1,ch,lobby,timer,tick,opName,opCC,last;
@@ -5010,7 +5058,7 @@ const myName=()=>(window.NovaAuth&&NovaAuth.user&&(NovaAuth.user.profile.name||N
 function stop(){popOff();clearTimeout(timer);clearInterval(tick);if(ch){ch.send({a:'left'});ch.close()}lobby&&lobby.close();ch=lobby=null;S=null}
 function menu(id){if(!isMenuOpen())showMenu();showScr(id)}
 const head=(title,to)=>'<div class="mhead"><button class="mback" type="button" data-to="'+to+'" aria-label="Back">←</button>'+title+'</div>';
-function home(){stop();const el=document.getElementById('mgList');el.innerHTML=Object.keys(V).map((k,i)=>'<button class="b3d mgm mg'+i+'" type="button" data-k="'+k+'"><span><b>'+V[k].n+'</b><em>'+V[k].d+'</em></span></button>').join('')+'<div class="mlab">Casual play. No rating changes.</div>';
+function home(){stop();const el=document.getElementById('mgList');el.innerHTML=Object.keys(V).map((k,i)=>'<button class="b3d mgm mg'+(i%3)+'" type="button" data-k="'+k+'"><span><b>'+V[k].n+'</b><em>'+V[k].d+'</em></span></button>').join('')+'<div class="mlab">Casual play. No rating changes.</div>';
  el.onclick=e=>{const x=e.target.closest('[data-k]');if(x){elo=BOTS[0].e;side='random';opts(x.dataset.k)}};menu('sMini')}
 let side='random';
 function panel(html,f){const el=document.getElementById('sMiniOpt');el.innerHTML=html;el.onclick=e=>{const x=e.target.closest('button');if(x)f(x.dataset,x)};menu('sMiniOpt')}
@@ -5076,15 +5124,15 @@ function enter(){if(saved){return void(hideMenu(),B.classList.toggle('mm-online'
  window.showMenu=()=>{leave();window.showMenu()};B.classList.add('mm');B.classList.toggle('mm-online',vs==='online')}
 function leave(){if(!saved)return;stop();B.classList.remove('mm','mm-online','mm-flip','mm-tall');for(const k of Object.keys(saved))if(k!=='text')window[k]=saved[k];
  for(const [i,h] of saved.text)E(i).innerHTML=h;saved=null;const bd=E('board');bd.style.gridTemplateColumns=bd.style.gridTemplateRows='';E('wrap').style.aspectRatio=E('wrap').style.maxWidth=E('wrap').style.margin='';
- E('overlay').classList.remove('show');E('promo').classList.remove('show');window.render()}
+ E('overlay').classList.remove('show');E('promo').classList.remove('show');document.querySelectorAll('.mm-pk').forEach(x=>x.style.display='none');window.render()}
 /* run the normal game's sounds, animations, camera and graphics for a mini game move */
 function effects(old,m){const at=q=>{for(let i=0;i<S.b.length;i++)if(name(i)===q){const x=S.b[i];return x?{type:x.toLowerCase(),color:col(x)}:null}return null};
  const chk=inCheck(S,S.t),mate=chk&&!moves(S).length,cap=old.b[m.to],real=game;
- const pm={from:name(m.f),to:name(m.to),piece:old.b[m.f].toLowerCase(),color:old.t,captured:m.ep?'p':cap?cap.toLowerCase():undefined,promotion:m.pr,flags:(m.ep?'e':cap?'c':m.cas?(m.to>m.f?'k':'q'):'n')+(m.pr?'p':'')};
+ const pm={from:name(m.drop?m.to:m.f),to:name(m.to),piece:m.drop||old.b[m.f].toLowerCase(),color:old.t,captured:m.ep?'p':cap?cap.toLowerCase():undefined,promotion:m.pr,flags:(m.ep?'e':cap?'c':m.cas?(m.to>m.f?'k':'q'):'n')+(m.pr?'p':'')};
  game={turn:()=>S.t,in_check:()=>chk,in_checkmate:()=>mate,get:at,fen:()=>real.fen(),history:()=>[],
   board:()=>Array.from({length:S.h},(_,r)=>Array.from({length:S.w},(_,f)=>{const x=S.b[r*S.w+f];return x?{type:x.toLowerCase(),color:col(x)}:null}))};
  try{moveFx(pm)}catch(e){console.warn(e)}finally{game=real}}
-function apply(m){drag=null;ghostOff();const old=S,entry={S,last};hist.push(entry);S=commit(S,m);entry.san=san(old,m,S);last=m;sel=-1;hintM=null;draw();effects(old,m);rate(old,m,S,entry);think();runQueue()}
+function apply(m){drag=null;ghostOff();const old=S,entry={S,last};hist.push(entry);S=commit(S,m);entry.san=san(old,m,S);last=m;sel=-1;hintM=null;draw();effects(old,m);blast();rate(old,m,S,entry);think();runQueue()}
 /* Fairy-Stockfish (GPL-3), single-threaded build: github.com/VibesDIY/fairy-stockfish-single */
 const FSF='https://cdn.jsdelivr.net/gh/VibesDIY/fairy-stockfish-single@main/dist/fairy-stockfish';
 const NOVA58='[nova58:chess]\nmaxFile = e\nmaxRank = 8\nstartFen = rnbqk/ppppp/5/5/5/5/PPPPP/RNBQK w - - 0 1\ncastling = false\ndoubleStep = true\n';
@@ -5093,22 +5141,22 @@ function fsfStart(){if(fsf||fsfDead)return fsf;try{const boot=URL.createObjectUR
   fsf=new Worker(boot+'#'+encodeURIComponent(FSF+'.wasm'));fsf.onmessage=e=>{const l=String(e.data);const g=/ multipv (\d+) .*?score (cp|mate) (-?\d+).*? pv (\S+)/.exec(l);if(g)info[g[1]]={sc:g[2]==='cp'?+g[3]:(+g[3]>0?1:-1)*(30000-Math.abs(+g[3])),u:g[4]};if(fsfWait&&l.startsWith('bestmove'))fsfWait(l.split(' ')[1])};fsf.onerror=()=>fsfKill();
   fsf.postMessage('uci');fsf.postMessage({variants:NOVA58})}catch(e){fsfDead=true;fsf=null}return fsf}
 function fsfKill(){try{fsf.terminate()}catch(e){}fsf=null;fsfDead=true;fsfWait&&fsfWait(null)}
-function fen(s){const rows=[];for(let y=0;y<s.h;y++){let r='',n=0;for(let x=0;x<s.w;x++){const c=s.b[y*s.w+x];if(c){r+=(n||'')+c;n=0}else n++}rows.push(r+(n||''))}
+function fen(s){const rows=[];for(let y=0;y<s.h;y++){let r='',n=0;for(let x=0;x<s.w;x++){const c=s.b[y*s.w+x];if(c){r+=(n||'')+c+(s.k==='zh'&&s.pro.includes(y*s.w+x)?'~':'');n=0}else n++}rows.push(r+(n||''))}
  const ep=s.ep<0?'-':'abcdefgh'[s.ep%s.w]+(s.h-(s.ep/s.w|0));
- return rows.join('/')+' '+s.t+' '+(s.c||'-')+' '+ep+(s.k==='three'?' '+Math.max(0,3-s.chk.w)+'+'+Math.max(0,3-s.chk.b):'')+' '+s.half+' 1'}
+ return rows.join('/')+(s.k==='zh'?'['+s.hand.w.toUpperCase()+s.hand.b+']':'')+' '+s.t+' '+(s.c||'-')+' '+ep+(s.k==='three'?' '+Math.max(0,3-s.chk.w)+'+'+Math.max(0,3-s.chk.b):'')+' '+s.half+' 1'}
 let info={};
 function look(s,extra){const job=fsfQ.then(()=>new Promise(res=>{if(!fsfStart())return res(null);info={};
   const t=setTimeout(()=>fsfKill(),10000);fsfWait=u=>{clearTimeout(t);fsfWait=null;res(u?info:null)};
-  for(const c of['setoption name UCI_Variant value '+(s.k==='koth'?'kingofthehill':s.k==='three'?'3check':'nova58'),'setoption name Skill Level value 20','setoption name MultiPV value '+(extra?1:2),'position fen '+fen(s),'go movetime '+(extra?350:600)+(extra?' searchmoves '+extra:'')])fsf.postMessage(c)}));
+  for(const c of['setoption name UCI_Variant value '+({koth:'kingofthehill',three:'3check',atomic:'atomic',zh:'crazyhouse'}[s.k]||'nova58'),'setoption name Skill Level value 20','setoption name MultiPV value '+(extra?1:2),'position fen '+fen(s),'go movetime '+(extra?350:600)+(extra?' searchmoves '+extra:'')])fsf.postMessage(c)}));
  fsfQ=job.catch(()=>{});return job}
 const pre=new Map(),preLook=s=>{const k=s.k+fen(s);let r=pre.get(k);if(!r){r=look(s);pre.set(k,r);if(pre.size>20)pre.delete(pre.keys().next().value);r.then(v=>{if(!v)pre.delete(k)})}return r};
 /* move ratings, same badges as the normal game */
 const winPct=cp=>cp>=29800?100:cp<=-29800?0:50+50*(2/(1+Math.exp(-0.00368208*cp))-1);
 async function rate(old,m,now,entry){if(vs==='online'||(window.CFG&&CFG.analysis===false))return;
- const u=name2(old,m.f)+name2(old,m.to)+(m.pr||''),a=await preLook(old);if(!a||!a[1])return;
+ const u=uci(old,m),a=await preLook(old);if(!a||!a[1])return;
  let mine=[a[1],a[2]].find(x=>x&&x.u===u);if(!mine){const b=await look(old,u);if(!b||!b[1])return;mine=b[1]}
  const wb=winPct(Math.max(a[1].sc,mine.sc)),wm=winPct(mine.sc),loss=wb-wm,top=a[1].u===u;
- const val={p:1,n:3,b:3,r:5,q:9,k:0},pc=old.b[m.f].toLowerCase(),gave=val[pc]-(val[(old.b[m.to]||' ').toLowerCase()]||0);
+ const val={p:1,n:3,b:3,r:5,q:9,k:0},pc=m.drop||old.b[m.f].toLowerCase(),gave=val[pc]-(val[(old.b[m.to]||' ').toLowerCase()]||0);
  const only=top&&a[2]&&wm-winPct(a[2].sc)>=15,sac=gave>=2&&attacked(now,m.to,now.t);
  const cls=sac&&loss<=2&&wm>=50?'brilliant':only?'great':top?'best':loss<=2?'excellent':loss<=5?'good':loss<=10?'inaccuracy':loss<=20?'mistake':'blunder';
  entry.mark={brilliant:'!!',great:'!',inaccuracy:'?!',mistake:'?',blunder:'??'}[cls]||'';
@@ -5116,20 +5164,29 @@ async function rate(old,m,now,entry){if(vs==='online'||(window.CFG&&CFG.analysis
  if(last===m){const sq=name2(old,m.to),real=game,shim={get:q=>{for(let i=0;i<S.b.length;i++)if(name(i)===q&&S.b[i])return{type:S.b[i].toLowerCase(),color:col(S.b[i])};return null},turn:()=>S.t,fen:()=>real.fen(),history:()=>[],board:()=>real.board()};
   game=shim;try{typeof noteFx==='function'&&noteFx(cls,sq,vs==='local'||old.t===me);badge(cls,sq)}catch(e){console.warn(e)}finally{game=real}}}
 /* standard notation for the move list */
-function san(old,m,now){const p=old.b[m.f].toLowerCase();let t;
+function san(old,m,now){const end=inCheck(now,now.t)?(moves(now).length?'+':'#'):'';if(m.drop)return m.drop.toUpperCase()+'@'+name2(old,m.to)+end;const p=old.b[m.f].toLowerCase();let t;
  if(m.cas)t=m.to>m.f?'O-O':'O-O-O';else{const x=old.b[m.to]||m.ep,to=name2(old,m.to),from=name2(old,m.f);
   if(p==='p')t=(x?from[0]+'x':'')+to;else{const o=moves(old).filter(z=>z.to===m.to&&z.f!==m.f&&old.b[z.f]===old.b[m.f]);
    t=p.toUpperCase()+(o.length?(o.every(z=>name2(old,z.f)[0]!==from[0])?from[0]:from[1]):'')+(x?'x':'')+to}
   if(m.pr)t+='='+m.pr.toUpperCase()}
- return t+(inCheck(now,now.t)?(moves(now).length?'+':'#'):'')}
+ return t+end}
 /* strongest move from the engine, or from the simple bot if the engine can't load */
 function engineMove(s,strength){const job=fsfQ.then(()=>new Promise(res=>{if(!fsfStart())return res(null);
   const t=setTimeout(()=>fsfKill(),10000);info={};fsfWait=u=>{clearTimeout(t);fsfWait=null;res(u)};
   const level=strength<=250?-18:strength<=400?-12:strength<=700?-6:strength<=1000?0:strength<=1300?5:strength<=1600?10:strength<=1900?15:20;
-  for(const c of['setoption name UCI_Variant value '+(s.k==='koth'?'kingofthehill':s.k==='three'?'3check':'nova58'),'setoption name Skill Level value '+level,'setoption name MultiPV value 1','position fen '+fen(s),'go movetime '+(strength<1000?300:800)])fsf.postMessage(c)}));
+  for(const c of['setoption name UCI_Variant value '+({koth:'kingofthehill',three:'3check',atomic:'atomic',zh:'crazyhouse'}[s.k]||'nova58'),'setoption name Skill Level value '+level,'setoption name MultiPV value 1','position fen '+fen(s),'go movetime '+(strength<1000?300:strength<1900?1000:2500)])fsf.postMessage(c)}));
  fsfQ=job.catch(()=>{});
- return job.then(u=>{const m=u&&moves(s).find(x=>u===name2(s,x.f)+name2(s,x.to)+(x.pr||''));return m||botAsync(s,strength)})}
+ return job.then(u=>{const m=u&&moves(s).find(x=>u===uci(s,x));return m||botAsync(s,strength)})}
 const name2=(s,i)=>'abcdefgh'[i%s.w]+(s.h-(i/s.w|0));
+const uci=(s,m)=>m.drop?m.drop.toUpperCase()+'@'+name2(s,m.to):name2(s,m.f)+name2(s,m.to)+(m.pr||'');
+/* atomic explosion flash */
+function blast(){for(const i of(S.boom||[])){const q=document.querySelector('#board [data-i="'+i+'"]');if(!q||!q.animate)continue;const x=document.createElement('i');x.className='mm-boom';q.appendChild(x);x.animate([{transform:'scale(.2)',opacity:1},{transform:'scale(1.7)',opacity:0}],{duration:650,easing:'ease-out'}).onfinish=()=>x.remove()}}
+/* crazyhouse pockets */
+function pockets(st){for(const c of['w','b']){let el=E('mmPk'+c);if(!el){el=document.createElement('div');el.id='mmPk'+c;el.className='mm-pk';const card=E(c==='w'?'whitePlayer':'blackPlayer');card.insertAdjacentElement(c==='w'?'beforebegin':'afterend',el)
+   el.onclick=e=>{const x=e.target.closest('button');if(!x||!saved||S.over)return;const mine=vs==='local'?S.t:me;if(c!==mine)return;sel=sel===x.dataset.p?-1:x.dataset.p;draw()}}
+ el.style.display=saved&&kind==='zh'?'flex':'none';el.innerHTML='';if(kind!=='zh')continue;
+ for(const q of'qrbnp'){const n=st.hand[c].split(q).length-1;if(!n)continue;const x=document.createElement('button');x.type='button';x.dataset.p='@'+q;x.className='piece '+(c==='w'?'pw':'pb')+(sel==='@'+q?' on':'');x.innerHTML=pieceHTML(q)+(n>1?'<b>'+n+'</b>':'');el.appendChild(x)}
+ if(!el.firstChild)el.innerHTML='<small>Captured pieces appear here</small>'}}
 function think(){clearTimeout(timer);if(vs!=='bot'||S.over||S.t===me)return;const at=S;
  timer=setTimeout(()=>engineMove(at,elo).then(m=>{if(S===at&&vs==='bot'&&!S.over)apply(m)}),350)}
 function undo(){if(vs==='online'||!hist.length)return;clearTimeout(timer);clearTimeout(pmT);queue=[];let h=hist.pop();while(vs==='bot'&&h.S.t!==me&&hist.length)h=hist.pop();S=h.S;last=h.last;sel=-1;hintM=null;why='';document.querySelectorAll('.square.qtint').forEach(e=>e.classList.remove('qtint'));const q=E('qb');q&&q.getAnimations({subtree:true}).forEach(a=>a.cancel());draw();think()}
@@ -5137,7 +5194,7 @@ function hint(){if(vs==='online'||S.over)return;const at=S;engineMove(at,2200).t
 function finish(w,y){queue=[];drag=null;ghostOff();S.over=w;why=y;draw()}
 const name=(x)=>'abcdefgh'[x%S.w]+(S.h-(x/S.w|0));
 function draw(){if(!saved||!S)return;const bd=E('board'),n=S.w*S.h,{st,L}=view(),flip=flipped2;
- bd.style.gridTemplateColumns='repeat('+S.w+',1fr)';bd.style.gridTemplateRows='repeat('+S.h+',1fr)';
+ pockets(st);bd.style.gridTemplateColumns='repeat('+S.w+',1fr)';bd.style.gridTemplateRows='repeat('+S.h+',1fr)';
  const wr=E('wrap');wr.style.aspectRatio=S.w+'/'+S.h;wr.style.maxWidth=S.w<S.h?'calc(72vh * '+S.w/S.h+')':'';wr.style.margin=S.w<S.h?'0 auto':'';wr.style.setProperty('--mmr',S.w/S.h);
  B.classList.toggle('mm-flip',flip);B.classList.toggle('mm-tall',S.w<S.h);bd.innerHTML='';
  const chkK=!S.over&&inCheck(S,S.t)?S.b.indexOf(S.t==='w'?'K':'k'):-1;
@@ -5163,11 +5220,11 @@ function tap(i){if(S.over)return;
  if(c.length===1)return go(c[0]);
  const box=E('promoChoices');box.innerHTML='';for(const m of c){const x=document.createElement('button');x.className='promopiece '+(S.t==='w'?'pw':'pb');x.innerHTML=pieceHTML(m.pr);x.onclick=()=>go(m);box.appendChild(x)}E('promo').classList.add('show')}
 /* while a mini game is on, the board belongs to it */
-for(const t of['pointerdown','pointerup','mousedown','mouseup','touchstart','touchend','click','keydown','dragstart'])window.addEventListener(t,e=>{if(!saved||isMenuOpen()||!(e.target.closest&&e.target.closest('#stage2'))||e.target.closest('#overlay,#promo'))return;e.stopPropagation();
+for(const t of['pointerdown','pointerup','mousedown','mouseup','touchstart','touchend','click','keydown','dragstart'])window.addEventListener(t,e=>{if(!saved||isMenuOpen()||!(e.target.closest&&e.target.closest('#stage2'))||e.target.closest('#overlay,#promo,.mm-pk'))return;e.stopPropagation();
  if(t==='pointerdown')dragStart(e);else if(t==='pointerup')dragEnd(e,false);else if(t==='click'&&Date.now()>quiet){const x=e.target.closest('[data-i]');if(x)tap(+x.dataset.i)}},true);
 /* starting anything else from the menu puts the normal game back */
 document.addEventListener('click',e=>{if(saved&&e.target.closest('#mStart,#mTwo,#mResume,#mStory,#olStart'))leave()},true);
-document.head.insertAdjacentHTML('beforeend','<style>body.mm .tabs,body.mm .setup,body.mm #vseg,body.mm .note,body.mm .clock,body.mm-online .act[onclick="newGame()"],body.mm-online .act[onclick="undoMove()"],body.mm-online .act[onclick="showHint()"],body.mm-online #overlay .btn{display:none!important}body.mm-flip .boardcol{display:flex;flex-direction:column-reverse}body.mm .mm-crown{position:absolute;inset:0;display:flex;align-items:flex-start;justify-content:flex-end;padding:1px 4px;font:normal 900 13px/1.2 serif;color:#7a5200;background:linear-gradient(135deg,#ffd34db0,#ff9d1f99);box-shadow:inset 0 0 0 3px #fff3b0,inset 0 0 14px 5px #ffb400;pointer-events:none;z-index:0;animation:mmGlow 1.8s ease-in-out infinite alternate}body.mm .mm-hill .piece{position:relative;z-index:1}@keyframes mmGlow{to{filter:brightness(1.22)}}body.mm #board .square{position:relative}body.mm #board{touch-action:none}body.mm.fullscreen-mode .boardwrap:not(.v3){width:calc(var(--fs-s,min(100vw,100dvh))*var(--mmr))!important;margin:0 auto}body.mm.mm-tall.fullscreen-mode .boardwrap:not(.v3){width:min(78vw,calc(70dvh*var(--mmr)))!important;height:auto!important;aspect-ratio:5/8!important;max-width:none!important}body.mm.mm-tall.fullscreen-mode .boardcol{width:min(100vw,100%)!important}body.mm.mm-tall.fullscreen-mode .boardcol>:not(.boardwrap){display:none!important}#overlay.wait,#overlay.wait *{visibility:hidden!important;pointer-events:none!important}</style>');
+document.head.insertAdjacentHTML('beforeend','<style>body.mm .tabs,body.mm .setup,body.mm #vseg,body.mm .note,body.mm .clock,body.mm-online .act[onclick="newGame()"],body.mm-online .act[onclick="undoMove()"],body.mm-online .act[onclick="showHint()"],body.mm-online #overlay .btn{display:none!important}body.mm-flip .boardcol{display:flex;flex-direction:column-reverse}body.mm .mm-crown{position:absolute;inset:0;display:flex;align-items:flex-start;justify-content:flex-end;padding:1px 4px;font:normal 900 13px/1.2 serif;color:#7a5200;background:linear-gradient(135deg,#ffd34db0,#ff9d1f99);box-shadow:inset 0 0 0 3px #fff3b0,inset 0 0 14px 5px #ffb400;pointer-events:none;z-index:0;animation:mmGlow 1.8s ease-in-out infinite alternate}body.mm .mm-hill .piece{position:relative;z-index:1}@keyframes mmGlow{to{filter:brightness(1.22)}}body.mm #board .square{position:relative}body.mm #board{touch-action:none}.mm-boom{position:absolute;inset:0;border-radius:50%;pointer-events:none;z-index:5;background:radial-gradient(circle,#fff 0,#ffd34d 30%,#ff5a1f 60%,transparent 72%)}.mm-pk{position:relative;z-index:20;gap:6px;justify-content:center;align-items:center;min-height:44px;margin:4px 0}.mm-pk small{opacity:.6}.mm-pk button{pointer-events:auto!important;position:relative!important;width:44px!important;height:44px!important;padding:2px;border:2px solid transparent;border-radius:10px;background:#ffffff1a;cursor:pointer}.mm-pk button.on{border-color:#ffd34d;background:#ffd34d33}.mm-pk button svg{width:100%;height:100%}.mm-pk b{position:absolute;right:-4px;bottom:-4px;font-size:11px;background:#81b64c;color:#fff;border-radius:9px;padding:0 5px}body.mm.fullscreen-mode .boardwrap:not(.v3){width:calc(var(--fs-s,min(100vw,100dvh))*var(--mmr))!important;margin:0 auto}body.mm.mm-tall.fullscreen-mode .boardwrap:not(.v3){width:min(78vw,calc(70dvh*var(--mmr)))!important;height:auto!important;aspect-ratio:5/8!important;max-width:none!important}body.mm.mm-tall.fullscreen-mode .boardcol{width:min(100vw,100%)!important}body.mm.mm-tall.fullscreen-mode .boardcol>:not(.boardwrap){display:none!important}#overlay.wait,#overlay.wait *{visibility:hidden!important;pointer-events:none!important}</style>');
 /* every result pop-up waits 3 seconds so the final board can be seen */
 (function(){const o=document.getElementById('overlay');let shown=false,t=0;
  /* close button and a nicer card */
@@ -5177,8 +5234,78 @@ document.head.insertAdjacentHTML('beforeend','<style>body.mm .tabs,body.mm .setu
  /* out of the board, so the dark layer can cover the whole screen */
  document.body.appendChild(o);document.head.insertAdjacentHTML('beforeend','<style>#overlay.boardoverlay{position:fixed!important;inset:0!important;width:auto!important;height:auto!important;border-radius:0!important;margin:0!important;z-index:150!important}</style>');
  new MutationObserver(()=>{const now=o.classList.contains('show');if(now===shown)return;shown=now;clearTimeout(t);o.classList.toggle('wait',now);if(now)t=setTimeout(()=>o.classList.remove('wait'),3000)}).observe(o,{attributes:true,attributeFilter:['class']})})();
+/* shared with the custom bots */
+window.novaEngine=(f,skill,ms)=>{const job=fsfQ.then(()=>new Promise(res=>{if(!fsfStart())return res(null);info={};const t=setTimeout(()=>fsfKill(),10000);fsfWait=u=>{clearTimeout(t);fsfWait=null;res(u?info:null)};
+ for(const c of['setoption name UCI_Variant value chess','setoption name Skill Level value '+skill,'setoption name MultiPV value 3','position fen '+f,'go movetime '+ms])fsf.postMessage(c)}));fsfQ=job.catch(()=>{});return job};
+window.novaCheck=s=>inCheck(s,s.t);
+window.novaAttackers=(s,to,by)=>{const out=[];for(let i=0;i<s.b.length;i++){if(col(s.b[i])!==by)continue;const only=s.b.map((p,j)=>p&&col(p)===by&&j!==i?'x':p);if(attacked(Object.assign({},s,{b:only}),to,by))out.push(i)}return out};
 window.miniGames=home;window.miniState=()=>saved?S:null;
 const mb=document.getElementById('mMini');if(mb)mb.onclick=home;
+})();
+</script>
+<script>
+/* ===== Custom grandmaster bots + checkmate replay ===== */
+(function(){
+const $=i=>document.getElementById(i),pick=a=>a[Math.random()*a.length|0];
+const BOT=[
+{id:'cosmo',n:'Cosmo',elo:2500,skill:17,ms:2000,chem:600,style:'Wild attacker',look:{skin:'#f1c27d',hair:'curly',hairCol:'#1d1a19',eyes:'wide',mouth:'grin',hat:'headphones',shirt:'#81b64c',bg:'#6a3fd0',brows:'raised'},
+ hi:'Greetings, earthling. My pieces come in peace. Mostly.',move:['Beam me up to that square.','The mothership approves.','Calculating... in alien.','Your king looks lonely out there.','Orbit established.','Chaos is just a plan from space.'],take:['Abducted!','That one is coming with me.'],check:['Incoming transmission: check!','Knock knock, your majesty.'],you:['Interesting, human.','I did not see that on my planet.','Bold. I like bold.'],gambit:'Launching the Alien Gambit! 👽',win:'Earth has been conquered.',lose:'Recalling the mothership. Well played, human.'},
+{id:'boss',n:'Blitz Boss',elo:2800,skill:20,ms:2500,chem:900,style:'Fast tactician',look:{skin:'#d9a066',hair:'short',hairCol:'#1d1a19',eyes:'happy',mouth:'open',glasses:'square',shirt:'#e5484d',bg:'#c2413b',hat:'headphones'},
+ hi:'Stream is live, clock is ticking. Let us go!',move:['Too easy, next.','Speed matters.','I saw this three moves ago.','Easy does it. Actually, no, fast does it.','Tactics everywhere!','Keep up!'],take:['Yoink!','Free material, thank you.'],check:['Check! Think fast.','Your king is on the run!'],you:['Hmm, sneaky.','Are you sure about that one?','Okay, I respect it.'],win:'And that is the game. Run it back?',lose:'No way. You got me. Great game!'},
+{id:'frost',n:'Frost King',elo:2840,skill:20,ms:3500,chem:1200,style:'Endgame squeezer',look:{skin:'#ffe0c2',hair:'short',hairCol:'#b5651d',eyes:'dots',mouth:'flat',shirt:'#2b2d35',bg:'#2b3a67',brows:'serious'},
+ hi:'Shall we? I have all day.',move:['A small improvement.','No rush.','This square is a little better.','The endgame will tell.','Patience wins.','Just a tiny edge.'],take:['One less piece to worry about.','Simplifying.'],check:['Check.','Your king has less room now.'],you:['Acceptable.','That leaves a small weakness.','Good. Make me work.'],win:'Slow and steady.',lose:'Superbly played. You earned that.'}];
+let vip=null,busy='',seen=0,paid=false,gambit=false,key='';
+const me=()=>(window.NovaAuth&&NovaAuth.user&&NovaAuth.user.username)||'guest';
+const beaten=()=>{try{return JSON.parse(localStorage.getItem('novaGM:'+me()))||{}}catch(e){return{}}};
+const face=b=>window.LOOK?LOOK.svg(b.look):'';
+document.head.insertAdjacentHTML('beforeend','<style>#gmList{display:flex;flex-direction:column;gap:8px;flex-shrink:0;margin-top:8px}#menu .gm{display:flex;align-items:center;gap:11px;padding:9px 12px;border-radius:16px;border:1px solid #ffd34d66;background:linear-gradient(120deg,#2d2947,#171925);color:#fff;text-align:left;cursor:pointer;flex-shrink:0}.gm span.f{width:48px;height:48px;flex:none}.gm b{display:block;font-size:15px}.gm small{opacity:.75}.gm em{margin-left:auto;font-style:normal;font-weight:900;color:#ffd34d;font-size:12px;text-align:right}#menu #sComp.on{flex-shrink:0;max-height:none}#menu .mleft:has(#sComp.on){overflow-y:auto;justify-content:safe flex-end}#gmSay{position:fixed;left:50%;top:calc(62px + env(safe-area-inset-top));transform:translateX(-50%);z-index:90;display:none;gap:10px;align-items:center;width:min(360px,92vw);padding:8px 12px;border-radius:18px;background:#1c1e2bf2;border:1px solid #ffffff26;color:#fff;box-shadow:0 10px 30px #000a;pointer-events:none;font-size:13px}#gmSay .f{width:42px;height:42px;flex:none}#mateTxt{position:fixed;left:0;right:0;top:40%;z-index:140;text-align:center;font:900 min(13vw,64px)/1 system-ui;color:#fff;text-shadow:0 0 24px #ff3b3b,0 4px 0 #000;pointer-events:none;animation:mateIn .5s cubic-bezier(.2,1.6,.4,1)}@keyframes mateIn{from{transform:scale(3);opacity:0}}#wrap.matecam{transition:transform .7s ease;position:relative;z-index:80}.kwin{position:absolute;inset:0;border-radius:12px;box-shadow:0 0 0 4px #5dff6a,0 0 22px 8px #2ee84a,inset 0 0 18px #2ee84a;pointer-events:none;z-index:6;animation:mmGlow .7s ease infinite alternate}#overlay.hold,#overlay.hold *{visibility:hidden!important}body.mating #stage2{transform:none!important}body:has(#sComp.on) #chemPill,body:has(#sComp.on) #nvChip{display:none!important}@keyframes mmGlow{to{filter:brightness(1.3)}}</style>');
+document.body.insertAdjacentHTML('beforeend','<div id="gmSay"></div>');
+let sayT=0;
+function say(text){const el=$('gmSay');el.innerHTML='<span class="f">'+face(vip)+'</span><div><b>'+vip.n+'</b><br>'+text+'</div>';el.style.display='flex';clearTimeout(sayT);sayT=setTimeout(()=>el.style.display='none',4200)}
+/* list under the computer levels, weakest first */
+const host=$('sComp');host.insertAdjacentHTML('beforeend','<div id="gmList"></div>');
+function list(){const w=beaten();$('gmList').innerHTML='<div class="mlab">Grandmaster bots</div>'+BOT.map(b=>'<button type="button" class="gm" data-gm="'+b.id+'"><span class="f">'+face(b)+'</span><div><b>'+b.n+(w[b.id]?' 🏆':'')+'</b><small>'+b.elo+' Elo · '+b.style+'</small></div><em>'+(w[b.id]?'Beaten':'+'+b.chem+' Chem')+'</em></button>').join('')}
+list();$('mComp').addEventListener('click',list);
+$('gmList').onclick=e=>{const x=e.target.closest('[data-gm]');if(!x)return;const b=BOT.find(z=>z.id===x.dataset.gm);$('mStart').click();vip=b;busy='';paid=false;seen=0;gambit=b.id==='cosmo'&&Math.random()<.2;say(b.hi)};
+/* any other kind of game drops the custom bot */
+document.addEventListener('click',e=>{if(e.isTrusted&&e.target.closest('#mStart,#mTwo,#mStory,#olStart,#mMini')){vip=null;$('gmSay').style.display='none'}},true);
+/* Alien Gambit: 1.e4 c6 2.d4 d5 3.Nc3 dxe4 4.Nxe4 Nf6 5.Ng5 h6 6.Nxf7. Only while the game follows it. */
+const LINE=['e4','c6','d4','d5','Nc3','dxe4','Nxe4','Nf6','Ng5','h6','Nxf7'];
+function book(){if(!gambit||game.turn()!=='w')return null;const h=game.history();if(h.length>10||h.some((m,i)=>m.replace(/[+#]/g,'')!==LINE[i])){gambit=false;return null}
+ const m=game.moves({verbose:true}).find(x=>x.san.replace(/[+#]/g,'')===LINE[h.length]);if(!m){gambit=false;return null}if(h.length===10){gambit=false;m.note=vip.gambit}return m}
+/* among near-equal engine moves, take the one that suits the bot */
+function choose(r,legal){const L=[1,2,3].map(i=>r[i]).filter(Boolean),margin={frost:12,boss:30,cosmo:55}[vip.id];if(!L.length)return null;
+ let best=null,bv=-1e9;for(const c of L){if(L[0].sc-c.sc>margin)continue;const m=legal.find(x=>x.from+x.to+(x.promotion||'')===c.u);if(!m)continue;
+  const taste=vip.id==='frost'?(m.captured?20:0):vip.id==='boss'?(/[+#]/.test(m.san)?40:m.captured?15:0):(/[+#]/.test(m.san)?45:'nbq'.includes(m.piece)&&'5678'.includes(m.to[1])===(m.color==='w')?35:0),v=c.sc+taste;if(v>bv){bv=v;best=m}}return best}
+const base=window.computerMove;
+window.computerMove=function(){if(!vip||mode!=='computer'||(window.NS&&NS.active))return base.apply(this,arguments);
+ const f=game.fen();if(gameEnded||game.turn()===human||busy===f)return;busy=f;const bot=vip,legal=game.moves({verbose:true}),b=book(),t=Date.now();
+ const think=b?Promise.resolve(b):window.novaEngine(f,bot.skill,bot.ms).then(r=>(r&&choose(r,legal))||novaBot(f,2200));
+ think.then(m=>setTimeout(()=>{busy='';if(vip===bot&&m&&!gameEnded&&game.fen()===f){makeMove({from:m.from,to:m.to,promotion:m.promotion||'q'});if(m.note)setTimeout(()=>say(m.note),50)}},Math.max(0,500-(Date.now()-t))))};
+/* talk after every move, show the face, pay the reward */
+setInterval(()=>{if(!vip||mode!=='computer'||isMenuOpen()||document.body.classList.contains('mm'))return;
+ const mine=human==='w'?'black':'white',card=$(mine+'Player'),nm=$(mine+'Name');if(nm&&nm.textContent!==vip.n)nm.textContent=vip.n;const av=card&&card.querySelector('.avatar');if(av&&av.dataset.gm!==vip.id+'1'||av&&!av.querySelector('svg[viewBox="0 0 100 100"]')){av.innerHTML=face(vip);av.dataset.gm=vip.id+'1'}
+ const h=game.history({verbose:true});if(h.length===seen)return;const last=h[h.length-1],grew=h.length>seen;seen=h.length;if(!grew||!last)return;
+ const bots=last.color!==human;
+ if(game.in_checkmate()){say(bots?vip.win:vip.lose);if(!bots&&!paid){paid=true;const w=beaten(),first=!w[vip.id];w[vip.id]=1;try{localStorage.setItem('novaGM:'+me(),JSON.stringify(w))}catch(e){}
+   const n=first?vip.chem:100;try{CHEM.add(n,'gm');CHEM.save();toast('+'+n+' Chem'+(first?' and the '+vip.n+' trophy 🏆':''),'#ffd34d')}catch(e){}}return}
+ say(pick(bots?(game.in_check()?vip.check:last.captured?vip.take:vip.move):vip.you))},350);
+/* ---- checkmate replay ---- */
+let playing=false;
+const files='abcdefgh';
+function position(){if(document.body.classList.contains('mm')){const S=window.miniState&&miniState();return S&&S.over&&S.over!=='draw'&&window.novaCheck(S)?{w:S.w,h:S.h,b:S.b,loser:S.t,state:S,id:S}:null}
+ if(!game.in_checkmate())return null;const b=[];game.board().forEach(r=>r.forEach(p=>b.push(p?(p.color==='w'?p.type.toUpperCase():p.type):'')));return{w:8,h:8,b,loser:game.turn(),state:{k:'std',w:8,h:8,b},id:game.fen()}}
+function replay(p){playing=true;const o=$('overlay'),wr=$('wrap'),lk=p.b.indexOf(p.loser==='w'?'K':'k'),wk=p.b.indexOf(p.loser==='w'?'k':'K'),winner=p.loser==='w'?'b':'w';
+ const keys=new Set(),x=lk%p.w,y=lk/p.w|0;for(let dy=-1;dy<2;dy++)for(let dx=-1;dx<2;dx++){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=p.w||Y>=p.h)continue;novaAttackers(p.state,Y*p.w+X,winner).forEach(i=>keys.add(i))}
+ const seq=[...keys].filter(i=>i!==wk).slice(0,4).concat(lk,wk),cfg=window.CFG||{},amt=cfg.nvCam===0?1:cfg.nvCamStyle==='subtle'?1.35:1.9,sq=i=>document.querySelector('#board [data-square="'+files[i%p.w]+(p.h-(i/p.w|0))+'"]');
+ o.classList.add('hold');document.body.classList.add('mating');const txt=document.createElement('div');txt.id='mateTxt';txt.textContent='CHECKMATE';document.body.appendChild(txt);wr.classList.add('matecam');let ring;
+ const done=()=>{wr.style.transform='';txt.remove();ring&&ring.remove();o.classList.remove('hold');document.body.classList.remove('mating');setTimeout(()=>wr.classList.remove('matecam'),700);playing=false};
+ let n=0;const step=()=>{const now=position();if(isMenuOpen()||!now)return done();const i=seq[n],el=sq(i);if(!el)return done();txt.style.top=n?'12%':'40%';
+  wr.style.transformOrigin='50% 50%';let ox=el.offsetWidth/2,oy=el.offsetHeight/2;for(let q=el;q&&q!==wr;q=q.offsetParent){ox+=q.offsetLeft;oy+=q.offsetTop}
+  wr.style.transform='translate('+(-(ox-wr.offsetWidth/2)*amt)+'px,'+(-(oy-wr.offsetHeight/2)*amt)+'px) scale('+amt+')';
+  if(n===seq.length-1){txt.textContent=(winner==='w'?'WHITE':'BLACK')+' WINS';txt.style.textShadow='0 0 24px #2ee84a,0 4px 0 #000';ring=document.createElement('i');ring.className='kwin';el.appendChild(ring);setTimeout(done,2200)}else{n++;setTimeout(step,n===1?1300:900)}};
+ setTimeout(step,900)}
+setInterval(()=>{if(playing||isMenuOpen()||(window.NS&&NS.active))return;const p=position();if(!p){key='';return}if(key===p.id)return;key=p.id;replay(p)},120);
 })();
 </script>
 <script>
