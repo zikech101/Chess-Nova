@@ -1241,7 +1241,8 @@ function classify(r,ctx){ctx=ctx||{};var best=Math.max(r.best.sc,r.mine.sc),mine
   return out('blunder',{missedMate:mateIn(best)})}
  if(mine<-MATE+200)return out('blunder',{allowsMate:true});
  var second=r.second?winPct(r.second.sc):0,gap=wb-second;
- if(loss<=0.8||r.mine.rank===0){
+ const gift=r.sacLoss>=200&&best-mine>=150;
+ if(!gift&&(loss<=0.8||r.mine.rank===0)){
   cls='best';
   var sacrifice=r.sacLoss>=150,notWinning=wb<85;
   if(sacrifice&&notWinning&&loss<=2&&wm>=50&&r.depth>=4&&r.ver!=null&&winPct(r.ver)>=Math.max(50,wm-8)&&!ctx.book)cls='brilliant';
@@ -1253,6 +1254,7 @@ function classify(r,ctx){ctx=ctx||{};var best=Math.max(r.best.sc,r.mine.sc),mine
  else if(wm>=78&&(cls==='mistake'||cls==='blunder'))cls='inaccuracy';
  /* missed win: a clear win existed and the move let it slip without outright losing */
  if(wb>=80&&wm<65&&loss>=12)cls=wm>=35?'miss':'blunder';
+ if(gift)cls=r.sacLoss>=450||best-mine>=300?'blunder':'mistake';
  return out(cls,{gap:gap})}
 if(typeof self!=='undefined'&&typeof self.postMessage==='function'&&typeof window==='undefined'){
  self.onmessage=function(e){var d=e.data,res=null,err=null;try{res=analyze(d.fen,d.move,d.opts)}catch(x){err=String(x)}self.postMessage({id:d.id,res:res,err:err})}}
@@ -2452,6 +2454,7 @@ function computerMove(){
  if(!moves.length)return;
  const lv=Number($('levelSelect').value)||3,B=BOTS[lv-1];
  let chosen;
+ if(window.cnLevelMove){backgroundMove(B.e);return}
  if(lv===1)chosen=moves[Math.floor(Math.random()*moves.length)];
  else if(lv<=3){const r=moves.map(m=>({m,s:scoreMove(m,2)})).sort((a,b)=>b.s-a.s),pool=r.slice(0,lv===2?8:3);chosen=pool[Math.floor(Math.random()*pool.length)].m}
  else if(window.novaBot){backgroundMove(B.e);return}
@@ -2463,7 +2466,7 @@ function computerMove(){
 
 let bgFen='';
 function backgroundMove(elo){const f=game.fen();if(bgFen===f)return;bgFen=f;
- (elo>=1600&&window.novaEngine?window.novaEngine(f,elo>=2200?20:elo>=1900?11:6,elo>=2200?1500:700).then(r=>{const u=r&&r[1]&&r[1].u;return u?{from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]}:novaBot(f,elo)}):novaBot(f,elo)).then(m=>{bgFen='';if(m&&!gameEnded&&mode==='computer'&&game.turn()!==human&&game.fen()===f){const mv={from:m.from,to:m.to,promotion:m.promotion||'q'};if(document.getElementById('fp')){setTimeout(()=>{if(!gameEnded&&mode==='computer'&&game.turn()!==human&&game.fen()===f)makeMove(mv)},2000+Math.random()*3000)}else makeMove(mv)}})}
+ (window.cnLevelMove?cnLevelMove(f,elo).then(m=>m||novaBot(f,elo)):novaBot(f,elo)).then(m=>{bgFen='';if(m&&!gameEnded&&mode==='computer'&&game.turn()!==human&&game.fen()===f){const mv={from:m.from,to:m.to,promotion:m.promotion||'q'};if(document.getElementById('fp')){setTimeout(()=>{if(!gameEnded&&mode==='computer'&&game.turn()!==human&&game.fen()===f)makeMove(mv)},2000+Math.random()*3000)}else makeMove(mv)}})}
 function scoreMove(m,level){
  const vals={p:100,n:320,b:335,r:500,q:900,k:20000};
  let score=(m.captured?vals[m.captured]*1.05:0)+(m.promotion?vals[m.promotion]:0)+(m.flags.includes('k')||m.flags.includes('q')?35:0);
@@ -5437,6 +5440,7 @@ async function rate(old,m,now,entry){if(vs==='online'||(window.CFG&&CFG.analysis
  if(wm>=90&&['inaccuracy','mistake','blunder'].includes(cls))cls='good';
  else if(wm>=78&&['mistake','blunder'].includes(cls))cls='inaccuracy';
  if(best>=29800&&mine.sc<29800&&loss>=12)cls=wm>=35?'miss':'blunder';
+ if(!top&&best-mine.sc>=200)cls=best-mine.sc>=350?'blunder':'mistake';
  if(won)cls=sac?'brilliant':'best';
  else if(loss<=8&&isBook(old.k,hist.slice(0,at+1).map(h=>h.san),loss))cls='book';
  entry.mark={brilliant:'!!',great:'!',inaccuracy:'?!',mistake:'?',blunder:'??'}[cls]||'';
@@ -5522,11 +5526,18 @@ document.head.insertAdjacentHTML('beforeend','<style>body.mm .tabs,body.mm .setu
 window.novaEngine=(f,skill,ms)=>{const job=fsfQ.then(()=>new Promise(res=>{if(!fsfStart())return res(null);info={};const t=setTimeout(()=>fsfKill(),10000);fsfWait=u=>{clearTimeout(t);fsfWait=null;res(u?info:null)};
  for(const c of['setoption name UCI_Variant value chess','setoption name Skill Level value '+skill,'setoption name MultiPV value 3','position fen '+f,'go movetime '+ms])fsf.postMessage(c)}));fsfQ=job.catch(()=>{});return job};
 const sfOld=window.novaEngine;let sf=null,sfBad=false,sfQ=Promise.resolve();
-function sfRun(f,skill,ms){return new Promise(res=>{if(sfBad)return res(null);try{if(!sf){sf=new Worker(URL.createObjectURL(new Blob(['importScripts("https://cdnjs.cloudflare.com/ajax/libs/stockfish.js/10.0.2/stockfish.js")'],{type:'text/javascript'})));sf.postMessage('uci')}}catch(e){sfBad=true;return res(null)}
+function sfRun(f,skill,ms,pv){return new Promise(res=>{if(sfBad)return res(null);try{if(!sf){sf=new Worker(URL.createObjectURL(new Blob(['importScripts("https://cdnjs.cloudflare.com/ajax/libs/stockfish.js/10.0.2/stockfish.js")'],{type:'text/javascript'})));sf.postMessage('uci')}}catch(e){sfBad=true;return res(null)}
  const info={},end=v=>{clearTimeout(t);sf.onmessage=sf.onerror=null;res(v)},dead=()=>{sfBad=true;try{sf.terminate()}catch(e){}end(null)},t=setTimeout(dead,ms+20000);sf.onerror=dead;
  sf.onmessage=e=>{const l=String(e.data),g=/ multipv (\d+) .*?score (cp|mate) (-?\d+).*? pv (\S+)/.exec(l);if(g)info[g[1]]={sc:g[2]==='cp'?+g[3]:(+g[3]>0?1:-1)*(30000-Math.abs(+g[3])),u:g[4]};if(l.startsWith('bestmove')){const u=l.split(' ')[1];if(!info[1])info[1]={sc:0,u};end(info)}};
- for(const c of['setoption name Skill Level value '+skill,'setoption name MultiPV value '+(skill>=20?1:3),'position fen '+f,'go movetime '+ms])sf.postMessage(c)})}
-window.novaEngine=(f,skill,ms)=>{const job=sfQ.then(()=>sfRun(f,skill,ms)).then(r=>r||sfOld(f,skill,ms));sfQ=job.catch(()=>{});return job};
+ for(const c of['setoption name Skill Level value '+skill,'setoption name MultiPV value '+(pv||(skill>=20?1:3)),'position fen '+f,'go movetime '+ms])sf.postMessage(c)})}
+window.novaEngine=(f,skill,ms,pv)=>{const job=sfQ.then(()=>sfRun(f,skill,ms,pv)).then(r=>r||sfOld(f,skill,ms));sfQ=job.catch(()=>{});return job};
+/* one Stockfish-based player for every level: weaker levels pick quieter second choices, never free gifts */
+window.cnLevelMove=(f,elo,taste)=>{const top=elo>=2200;return window.novaEngine(f,20,top?1500:elo>=1600?700:350,top?1:10).then(r=>{if(!r||!r[1])return null;
+ const legal=new Chess(f).moves({verbose:true}),find=u=>legal.find(m=>m.from+m.to+(m.promotion||'')===u),best=r[1].sc;
+ if(top||(best>29000&&(elo>=500||Math.random()<.6)))return find(r[1].u)||null;
+ const cap=Math.max(25,220-(elo-250)*.13),temp=Math.max(8,(1900-elo)/16),L=Object.values(r).map(c=>({m:find(c.u),loss:Math.max(0,best-c.sc)})).filter(c=>c.m&&c.loss<=cap);
+ if(!L.length)return find(r[1].u)||null;
+ L.forEach(c=>c.w=Math.exp((-c.loss+(taste?Math.min(20,taste(c.m)*.4):0))/temp));let x=Math.random()*L.reduce((a,c)=>a+c.w,0);for(const c of L){x-=c.w;if(x<=0)return c.m}return L[0].m})};
 window.novaCheck=s=>inCheck(s,s.t);
 window.novaAttackers=(s,to,by)=>{const out=[];for(let i=0;i<s.b.length;i++){if(col(s.b[i])!==by)continue;const only=s.b.map((p,j)=>p&&col(p)===by&&j!==i?'x':p);if(attacked(Object.assign({},s,{b:only}),to,by))out.push(i)}return out};
 window.miniGames=home;window.miniState=()=>saved?S:null;
@@ -5819,6 +5830,7 @@ roster();
 function taste(w,m){const adv=(m.color==='w'?+m.to[1]-+m.from[1]:+m.from[1]-+m.to[1]);
  return w==='x'?(/[+#]/.test(m.san)?60:0)+(m.captured?30:0)+adv*12:w==='d'?(/O-O/.test(m.san)?70:0)-adv*10+(m.piece==='p'?8:0):w==='t'?(m.captured?60:0):w==='p'?(m.piece==='p'?40+adv*8:0):w==='q'?(m.piece==='q'?45:0):Math.random()*80}
 function own(bot,f,legal){const t=bot.tier,rnd=()=>legal[Math.random()*legal.length|0];
+ if(window.cnLevelMove)return cnLevelMove(f,bot.elo,m=>taste(bot.w,m)).then(m=>(m&&legal.find(x=>x.from===m.from&&x.to===m.to&&x.promotion===m.promotion))||novaBot(f,bot.elo));
  const mate=legal.find(m=>m.san.includes('#'));if(mate&&t>0)return Promise.resolve(mate);
  if(t<3){if(t===0&&Math.random()<.5)return Promise.resolve(rnd());
   const L=legal.map(m=>({m,s:(t?scoreMove(m,2):0)+taste(bot.w,m)+Math.random()*30})).sort((a,b)=>b.s-a.s);return Promise.resolve(L[Math.random()*[5,6,3][t]|0]?.m||L[0].m)}
@@ -7675,6 +7687,7 @@ function careerMove(f){if(gameEnded||!live()||game.fen()!==f||game.turn()===huma
  const e=document.querySelector('#crHud .hp[data-c="'+game.turn()+'"] small'),r=parseInt(e&&e.textContent)||800;
  const go=m=>{if(m&&!gameEnded&&live()&&game.fen()===f)makeMove({from:m.from,to:m.to,promotion:m.promotion||'q'})};
  const own=()=>{const c=new Chess();c.load_pgn(game.pgn());if(c.fen()!==f)c.load(f);go(careerPick(c,r))};
+ if(window.cnLevelMove){cnLevelMove(f,r).then(m=>m?go(m):own(),own);return}
  const strong=()=>window.novaBot?novaBot(f,r+200).then(m=>m?go(m):own(),own):own();
  if(r>=1900&&window.novaEngine)window.novaEngine(f,Math.max(1,Math.min(20,Math.round((r-1700)/60))),Math.min(1500,r-1400)).then(x=>{const u=x&&x[1]&&x[1].u;u?go({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]}):strong()},strong);
  else if(r>=1500)strong();else own()}
@@ -8290,7 +8303,7 @@ function persona(){if(!career())return BY[level()-1];const i=window.__cr&&__cr()
 const vis=e=>e&&e.offsetParent!==null&&e.getBoundingClientRect().width>0;
 const portrait=()=>[document.querySelector('#fp .fpui aside:first-child p svg'),document.querySelector('#crHud .hp[data-c="'+bot()+'"]'),document.querySelector('#'+(bot()==='w'?'white':'black')+'Player .avatar')].find(e=>e&&e.getBoundingClientRect().width>0);
 let timer,lastPly=0,spoke=-9,endDone=false,shown='';
-function talk(ev,force){if(document.querySelector('#whitePlayer .avatar[data-gm],#blackPlayer .avatar[data-gm]'))return;const [rate,lines]=P[persona()];let t=lines[ev];if(muted||!t||mode!=='computer')return;const n=game.history().length;
+function talk(ev,force){if(!career())return;if(document.querySelector('#whitePlayer .avatar[data-gm],#blackPlayer .avatar[data-gm]'))return;const [rate,lines]=P[persona()];let t=lines[ev];if(muted||!t||mode!=='computer')return;const n=game.history().length;
  const info=career()&&window.__cr&&__cr(),big=info&&info.tier>=3;
  if(!force&&(n-spoke<3||Math.random()>rate*(big?1.15:1)))return;
  t=t.split('|');t=t[Math.random()*t.length|0];
@@ -8307,7 +8320,7 @@ const balance=(list)=>{let b=0;for(const m of list){const s=m.color==='w'?1:-1;i
 function portraits(){if(!window.__crFace||mode!=='computer')return;const key=human+level()+career();const slot=$(bot()==='w'?'whitePlayer':'blackPlayer').querySelector('.avatar'),me=$(human==='w'?'whitePlayer':'blackPlayer').querySelector('.avatar');
  if(slot.dataset.gm||me.dataset.gm)return;if(key!==shown||!slot.querySelector('svg')){shown=key;const i=career()&&window.__cr&&__cr();slot.innerHTML=__crFace(i?i.opp:__crLook(900+level()*37));me.innerHTML=__crFace(i?i.me:__crLook(7))}}
 const onTop=()=>{const r=$('board').getBoundingClientRect(),e=r.width&&document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return !!e&&!!e.closest('#wrap')};
-function tick(){document.body.classList.toggle('cnSanta',!!(window.SANTA&&SANTA.on&&mode==='computer'));const playing=mode==='computer'&&!!$('board')&&(onTop()||!!$('fp'))&&!(window.miniState&&miniState());dock.style.display=playing&&!$('fp')?'':'none';
+function tick(){document.body.classList.toggle('cnSanta',!!(window.SANTA&&SANTA.on&&mode==='computer'));const playing=mode==='computer'&&!!$('board')&&(onTop()||!!$('fp'))&&!(window.miniState&&miniState());dock.style.display=career()&&mode==='computer'&&!$('fp')?'':'none';
  document.querySelectorAll('#cnArena .bots button[data-v]').forEach(b=>{if(!b.querySelector('svg')&&window.__crFace)b.insertAdjacentHTML('afterbegin',__crFace(__crLook(900+b.dataset.v*37)))});
  if(!playing){say.className='';return}portraits();
  const h=game.history({verbose:true}),n=h.length;
@@ -8359,25 +8372,30 @@ const flat=c=>c.board().flat().map(p=>p?(p.color==='w'?p.type.toUpperCase():p.ty
 function standard(){const c=new Chess();c.load_pgn(game.pgn());const h=c.history({verbose:true});if(!h.length)return null;while(c.undo());const fens=[c.fen()],frames=[flat(c)],moves=[];
  for(const m of h){c.move(m);fens.push(c.fen());frames.push(flat(c));moves.push({san:m.san,f:idx(m.from),to:idx(m.to),m})}return{w:8,fens,frames,moves}}
 async function analyse(id){const ev=[];for(let i=0;i<D.fens.length;i++){const c=new Chess(D.fens[i]);let sc=0,u='';
-  if(c.in_checkmate())sc=-10000;else if(!c.in_draw()&&!c.in_stalemate()){const r=window.novaEngine&&await window.novaEngine(D.fens[i],20,250);if(!r||!r[1])return false;sc=r[1].sc;u=r[1].u}
+  if(c.in_checkmate())sc=-10000;else if(!c.in_draw()&&!c.in_stalemate()){const r=window.novaEngine&&await window.novaEngine(D.fens[i],20,450);if(!r||!r[1])return false;sc=r[1].sc;u=r[1].u}
   if(id!==run)return null;ev.push({w:c.turn()==='w'?sc:-sc,u});$('rvT').textContent='Coach Martin is studying your game… '+Math.round((i+1)/D.fens.length*100)+'%'}
  D.ev=ev;D.moves.forEach((x,i)=>{const mine=x.m.color==='w'?1:-1,a=wp(mine*ev[i].w),b=wp(mine*ev[i+1].w),loss=Math.max(0,a-b),u=ev[i].u,same=u===x.m.from+x.m.to+(x.m.promotion||''),V={p:1,n:3,b:3,r:5,q:9};
   const after=new Chess(D.fens[i+1]),sac=after.moves({verbose:true}).some(r=>r.to===x.m.to)&&V[x.m.piece]-(V[x.m.captured]||0)>=2;
-  x.k=same&&sac&&b>.45&&a<.95?'Brilliant':same||loss<.005?'Best':loss<.02?'Great':loss<.05?'Solid':loss<.1?'Slip':loss<.2?'Mistake':'Blunder';x.loss=loss;x.acc=Math.max(0,Math.min(100,103.17*Math.exp(-4.354*loss)-3.17));
+  x.k=same&&sac&&b>.45&&a<.95?'Brilliant':same||loss<.005?'Best':loss<.02?'Great':loss<.05?'Solid':loss<.1?'Slip':loss<.2?'Mistake':'Blunder';const cl=v=>Math.max(-1500,Math.min(1500,v)),cpl=cl(mine*ev[i].w)-cl(mine*ev[i+1].w),R=Object.keys(COL),floor=same?0:cpl>=280?6:cpl>=150?5:cpl>=80?4:0;
+  if(floor>R.indexOf(x.k)){x.k=R[floor];x.acc=Math.min(x.acc,[0,0,0,0,65,40,15][floor])}x.loss=Math.max(loss,cpl/1000);x.hang='';
+  const re=ev[i+1].u;if(floor>=5&&re){const t=new Chess(D.fens[i+1]),g=t.move({from:re.slice(0,2),to:re.slice(2,4),promotion:re[4]||'q'}),N={p:'pawn',n:'knight',b:'bishop',r:'rook',q:'queen',k:'king'};if(g&&g.captured)x.hang=' Your '+N[g.captured]+' on '+g.to+' can be taken by the '+N[g.piece]+'.'}x.acc=Math.max(0,Math.min(100,103.17*Math.exp(-4.354*loss)-3.17));
   if(u){const t=new Chess(D.fens[i]),bm=t.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]||'q'});if(bm){x.best=bm.san;x.bf=idx(bm.from);x.bt=idx(bm.to)}}});return true}
 const bad=x=>x&&/Slip|Mistake|Blunder/.test(x.k);
 function line(){const x=D.moves[at-1];if(trying)return trying.msg;if(!x)return D.ev?'Let’s go through it together. Press Next, or jump to the turning point.':'Here is your game. Step through it move by move.';
  if(!x.k)return x.san+(x.mark?' '+x.mark:'')+'. '+(x.mark==='??'?'That was a costly one.':x.mark==='!!'?'Superb!':'Let’s see what follows.');
- const t=TALK[x.k];return x.san+': '+t[at%t.length]+(x.best&&x.best!==x.san&&x.k!=='Great'?' I preferred '+x.best+'.':'')}
+ const t=TALK[x.k];return x.san+': '+t[at%t.length]+(x.hang||'')+(x.best&&x.best!==x.san&&x.k!=='Great'?' I preferred '+x.best+'.':'')}
 function draw(){const fr=trying?D.frames[at-1]:D.frames[at],x=D.moves[at-1],b=$('rvB');b.style.gridTemplateColumns='repeat('+D.w+',1fr)';b.style.aspectRatio=D.w+'/8';b.innerHTML='';
  fr.forEach((p,i)=>{const e=document.createElement('button');e.type='button';e.dataset.i=i;e.className=((i%D.w+(i/D.w|0))%2?'d':'')+(x&&!trying&&(i===x.f||i===x.to)?' m':'')+(!trying&&bad(x)&&(i===x.bf||i===x.bt)?' best':'')+(trying&&trying.from===i?' m':'');e.setAttribute('aria-label','Square '+(i+1));if(p)e.innerHTML='<span class="piece '+(p<'a'?'pw':'pb')+'">'+pieceHTML(p.toLowerCase())+'</span>';b.appendChild(e)});
+ $('rvL').innerHTML=D.moves.map((m,i)=>(i%2?'':'<i>'+(i/2+1)+'.</i>')+'<button type="button" data-go="'+(i+1)+'"'+(at===i+1?' class="on"':'')+'>'+m.san+(m.k?'<u style="background:'+COL[m.k]+'"></u>':m.mark||'')+'</button>').join('');
+ const L=$('rvL'),on=L.querySelector('.on');if(on)L.scrollTop=on.offsetTop-L.offsetTop-L.clientHeight/2;
+ if(x&&x.k&&!trying){const e=b.children[x.to],tag=document.createElement('em');tag.textContent={Brilliant:'!!',Best:'★',Great:'!',Solid:'✓',Slip:'?!',Mistake:'?',Blunder:'??'}[x.k];tag.style.background=COL[x.k];e.appendChild(tag)}
  $('rvT').textContent=line();$('rvN').textContent=at+' / '+D.moves.length+(x&&x.k?' · '+x.k:'');$('rvN').style.color=x&&x.k?COL[x.k]:'';$('rvTry').hidden=!(bad(x)&&x.best);
  const g=$('rvG');if(D.ev){const c=g.getContext('2d'),W=g.width,H=g.height,px=i=>i*W/(D.ev.length-1),py=i=>H-wp(D.ev[i].w)*H;c.clearRect(0,0,W,H);c.fillStyle='#e8e2d0';c.beginPath();c.moveTo(0,H);D.ev.forEach((_,i)=>c.lineTo(px(i),py(i)));c.lineTo(W,H);c.fill();D.moves.forEach((m,i)=>{if(bad(m)||m.k==='Brilliant'){c.fillStyle=COL[m.k];c.beginPath();c.arc(px(i+1),py(i+1),4,0,7);c.fill()}});c.fillStyle='#e5484d';c.fillRect(px(at)-1,0,2,H)}
  if(voice&&window.speechSynthesis){speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance($('rvT').textContent))}}
 const go=n=>{trying=null;at=Math.max(0,Math.min(D.moves.length,n));draw()};
 function summary(){$('rvS').innerHTML=['w','b'].map(c=>{const L=D.moves.filter(m=>m.m.color===c),n={};L.forEach(m=>n[m.k]=(n[m.k]||0)+1);return'<div>'+(c==='w'?'White':'Black')+' accuracy<b>'+(L.length?Math.round(L.reduce((a,m)=>a+m.acc,0)/L.length):0)+'%</b>'+Object.keys(COL).filter(k=>n[k]).map(k=>'<span style="color:'+COL[k]+'">'+k+' '+n[k]+'</span>').join('<br>')+'</div>'}).join('')}
 async function open(){const v=window.cnVariantGame&&cnVariantGame();D=v||standard();if(!D)return;const id=++run;at=0;trying=null;
- rv.innerHTML='<div class="rvw"><div id="rvB"></div><div><div class="rvrow"><button class="rvbtn" data-a="x">✕ Close</button><button class="rvbtn" data-a="voice" aria-pressed="'+voice+'">🔊 Read aloud</button><b id="rvN"></b></div><div class="rvc">'+(window.__crFace?__crFace(__crLook(4242)):'')+'<p id="rvT" role="status"></p></div><div class="rvrow"><button class="rvbtn" data-a="prev">‹ Back</button><button class="rvbtn" data-a="next">Next ›</button><button class="rvbtn" data-a="turn">⚡ Turning point</button><button class="rvbtn" data-a="try" id="rvTry" hidden>🎯 Try it yourself</button></div><div class="rvs" id="rvS"></div><canvas id="rvG" width="400" height="80"></canvas></div></div>';
+ rv.innerHTML='<div class="rvw"><div id="rvB"></div><div><div class="rvrow"><button class="rvbtn" data-a="x">✕ Close</button><button class="rvbtn" data-a="voice" aria-pressed="'+voice+'">🔊 Read aloud</button><b id="rvN"></b></div><div class="rvc">'+(window.__crFace?__crFace(__crLook(4242)):'')+'<p id="rvT" role="status"></p></div><div class="rvrow"><button class="rvbtn" data-a="prev">‹ Back</button><button class="rvbtn" data-a="next">Next ›</button><button class="rvbtn" data-a="turn">⚡ Turning point</button><button class="rvbtn" data-a="try" id="rvTry" hidden>🎯 Try it yourself</button></div><div class="rvs" id="rvS"></div><div id="rvL"></div><canvas id="rvG" width="400" height="80"></canvas></div></div>';
  rv.classList.add('on');$('rvG').hidden=!!v;draw();if(v)return;
  const ok=await analyse(id);if(ok===null||id!==run)return;if(ok){summary();draw()}else $('rvT').textContent='The engine could not load, so there are no ratings this time. You can still replay the game.'}
 btn.onclick=open;
@@ -8386,7 +8404,24 @@ rv.onclick=e=>{const a=e.target.closest('[data-a]'),s=e.target.closest('#rvB but
   else if(k==='prev')go(at-1);else if(k==='next')go(at+1);else if(k==='voice'){voice=!voice;a.setAttribute('aria-pressed',voice);draw()}
   else if(k==='turn'){let w=0;D.moves.forEach((m,i)=>{if((m.loss||(m.mark==='??'?1:0))>(D.moves[w].loss||(D.moves[w].mark==='??'?1:0)))w=i});go(w+1)}
   else if(k==='try'){trying={msg:'Your turn. Find the better move: tap a piece, then where it should go.'};draw()}}
+ else if(e.target.closest('[data-go]'))go(+e.target.closest('[data-go]').dataset.go);
  else if(s&&trying){const i=+s.dataset.i,x=D.moves[at-1];if(trying.from===undefined||(i!==x.bt&&D.frames[at-1][i]&&(D.frames[at-1][i]<'a')===(x.m.color==='w')))trying.from=i;
   else if(trying.from===x.bf&&i===x.bt){trying=null;draw();$('rvT').textContent='Yes! '+x.best+' was the move. Well found.';return}else{trying={msg:'Not that one. Have another look.'}}draw()}
  else if(e.target.id==='rvG'&&D.ev){const r=e.target.getBoundingClientRect();go(Math.round((e.clientX-r.left)/r.width*(D.ev.length-1)))}};
 })();</script>
+<style id="cn-review-ui">
+#rv{padding:12px}
+#rv .rvw{max-width:none;height:100%;grid-template-columns:auto minmax(320px,460px);justify-content:center;align-items:center;gap:20px}
+#rvB{width:min(calc(100dvh - 24px),calc(100vw - 390px));border-width:6px;border-radius:12px;box-shadow:0 24px 60px #000c}
+#rv .rvw>div:last-child{display:flex;flex-direction:column;gap:10px;height:calc(100dvh - 24px);min-height:0;background:#161a27ee;border:1px solid #d8ad4f66;border-radius:18px;padding:14px;box-sizing:border-box;overflow:auto}
+#rv .rvrow{margin:0;gap:6px;align-items:center}#rvN{margin-left:auto;font-size:15px}
+#rv .rvc p{font-size:16px;line-height:1.4}#rv .rvc>svg{width:84px}
+#rv .rvbtn{flex:1;white-space:nowrap}
+#rv .rvs b{font-size:28px;color:#ffd766}
+#rvL{display:grid;grid-template-columns:34px 1fr 1fr;gap:3px;align-content:start;flex:1 1 90px;min-height:90px;overflow:auto;background:#0d101a;border-radius:10px;padding:8px}
+#rvL i{font-style:normal;opacity:.5;align-self:center}#rvL button{display:flex;justify-content:space-between;align-items:center;min-height:30px;border:0;border-radius:6px;background:none;color:#eee;font:600 14px system-ui;cursor:pointer;text-align:left}#rvL button.on{background:#d8ad4f44}
+#rvL u{width:9px;height:9px;border-radius:50%;flex:none}
+#rvB em{position:absolute;top:3%;right:3%;min-width:30%;height:30%;border-radius:99px;display:grid;place-items:center;color:#fff;font:800 clamp(10px,2vh,18px) system-ui;font-style:normal;box-shadow:0 2px 6px #000a;z-index:2}
+#rv #rvG{flex:none;height:76px;margin:0}
+@media(max-width:760px){#rv{padding:6px}#rv .rvw{grid-template-columns:minmax(0,1fr);height:auto;align-content:start}#rvB{width:calc(100vw - 12px)}#rv .rvw>div:last-child{height:auto;overflow:visible}#rvL{max-height:180px}}
+</style>
