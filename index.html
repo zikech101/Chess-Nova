@@ -1,15 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script id="cn-perf">if(matchMedia('(pointer:coarse)').matches&&devicePixelRatio>1.5){try{Object.defineProperty(window,'devicePixelRatio',{get:()=>1.5,configurable:true})}catch(e){}}</script>
-<style id="cn-touch">
-@media(pointer:coarse){
-html,body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
-button,summary,#board{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-#board{touch-action:none}
-input,select,textarea{font-size:16px!important}
-}
-</style>
 
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -8629,41 +8620,15 @@ document.addEventListener('click',e=>{if(e.isTrusted&&e.target.closest('#mTwo,#m
 setInterval(()=>{save();refresh()},500);addEventListener('pagehide',save);
 addEventListener('keydown',e=>{const r=$('rv');if(!r||!r.classList.contains('on'))return;const k={ArrowLeft:'prev',ArrowRight:'next'}[e.key];if(k){e.preventDefault();r.querySelector('[data-a="'+k+'"]').click()}});
 })();</script>
-<style id="cn-tightfoot">
-@media(max-width:600px){
-#menu .mleft:not(:has(#sComp.on)){padding-bottom:0!important;max-height:80%!important;margin-bottom:calc(22px + env(safe-area-inset-bottom))!important}
-#menu #chemPill{left:8px;bottom:calc(4px + env(safe-area-inset-bottom));padding:4px 10px 4px 6px;gap:6px}
-body #nvChip{right:8px;bottom:calc(4px + env(safe-area-inset-bottom));max-width:132px;padding-right:10px}
-#menu #crOnline{top:auto!important;bottom:calc(11px + env(safe-area-inset-bottom))!important;left:50%!important;right:auto!important;transform:translateX(-50%)!important;margin:0!important;padding:5px 8px!important;font-size:11px!important;white-space:nowrap}
-}
-</style>
 <style id="cn-mob">
 #cnAsk{position:fixed;inset:0;z-index:100001;display:grid;place-items:center;padding:20px;background:#000b;color:#fff;font-family:system-ui,sans-serif;text-align:center}
 #cnAsk>div{width:min(320px,100%);padding:20px;border-radius:18px;background:#1f2333;border:1px solid #ffffff33}
 #cnAsk h3{margin:0 0 8px}#cnAsk p{margin:0 0 16px;line-height:1.45}
 #cnAsk button{display:block;width:100%;min-height:46px;margin-top:8px;border:0;border-radius:12px;font-weight:800;font-size:15px;color:#fff;background:#3a4059}
 #cnAsk button.go{background:#c22b3b}
-@media(max-width:640px){
-#menu #crOnline{position:absolute!important;width:max-content;margin:0!important}
-#menu:has(#sComp.on) #crOnline{display:none!important}
-#tourBox{width:min(290px,82vw)!important;padding:12px 14px!important}
-#tourBox .tic{width:30px!important;height:30px!important;font-size:18px!important;margin:8px auto 2px!important}
-#tourBox h3{font-size:17px!important;margin:2px 0 4px!important}
-#tourBox p{font-size:13px!important;line-height:1.35!important;margin:0 0 10px!important}
-#tourBox>div:last-child button{min-height:36px!important;padding:7px!important;font-size:13px}
-body>#tc[open]{position:fixed!important;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:100000;max-height:80dvh;overflow-y:auto;box-shadow:0 0 0 100vmax #000b}
-body>#tc summary{min-height:44px;display:flex;align-items:center;justify-content:space-between;list-style:none}
-body>#tc summary::after{content:"✕";font-size:20px;padding:0 8px}
-body>#tc button{min-height:48px;font-size:15px}
-}
 </style>
 <script id="cn-mob-js">
 (()=>{
-const tc=document.getElementById('tc');
-if(tc){const mark=document.createComment('tc');
- tc.addEventListener('toggle',()=>{
-  if(tc.open&&innerWidth<=640&&tc.parentNode!==document.body){tc.before(mark);document.body.appendChild(tc)}
-  else if(!tc.open&&mark.parentNode)mark.replaceWith(tc)})}
 function ask(title,text,yes,done){
  if(document.getElementById('cnAsk'))return;
  const d=document.createElement('div');d.id='cnAsk';d.setAttribute('role','alertdialog');
@@ -8689,6 +8654,10 @@ window.addEventListener('click',e=>{
  ask(out?'Log out?':'Forfeit game?',live?text():'You have a game in progress. Logging out ends it.',out?'Log out':'Forfeit and go to menu',go)},true);
 })();
 </script>
+<style id="cn-lockfix">
+.sk .sk-pv .sp6{display:grid!important;grid-template-columns:repeat(3,1fr);justify-items:center;align-items:center;width:100%;gap:4px}
+.sk .sk-pv .sk-l{z-index:20;font-size:34px;pointer-events:none;filter:drop-shadow(0 2px 6px #000)}
+</style>
 </body>
 </html>
 
