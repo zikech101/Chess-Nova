@@ -8796,9 +8796,9 @@ function solve(list,n,sel,note){page('Mistake '+(n+1)+' of '+list.length);const 
  if(note)el('p',note);el('button','Show answer',null,()=>solve(list,n,null,'One good move: '+x.best));
  if(n+1<list.length)el('button','Next ›',null,()=>solve(list,n+1));el('button','Close',null,close)}
 async function guess(score=0){const id=page('Guess the Elo');
- try{const d=await window.NovaAuth.rpc('nova_guess',{});if(id!==job)return;if(!d){el('p','No finished rated games of 10+ moves yet.');el('button','Close',null,close);return}
+ try{let d=null;try{d=await window.NovaAuth.rpc('nova_guess',{})}catch(e){}if(id!==job)return;if(!d)d=window.cnBotGame();
   const final=new Chess();d.moves.forEach(m=>final.move({from:m[0],to:m[1],promotion:m[2]||undefined}));const h=final.history();
-  const view=n=>{box.firstChild.innerHTML='';el('h2','Guess the Elo · streak '+score);const c=new Chess();h.slice(0,n).forEach(m=>c.move(m));draw(c);el('p','Move '+n+' of '+h.length+(n?': '+h[n-1]:''));
+  const view=n=>{box.firstChild.innerHTML='';el('h2','Guess the Elo · streak '+score);if(d.bot)el('p','🤖 Practice game between two bots');const c=new Chess();h.slice(0,n).forEach(m=>c.move(m));draw(c);el('p','Move '+n+' of '+h.length+(n?': '+h[n-1]:''));
    const row=el('div');row.className='row';el('button','‹',row,()=>view(Math.max(0,n-1)));el('button','›',row,()=>view(Math.min(h.length,n+1)));
    const inp=el('input');inp.type='number';inp.placeholder='Your rating guess';inp.style.cssText='width:100%;min-height:44px;font-size:16px';
    el('button','Guess',null,()=>{if(!inp.value)return;const off=Math.abs(inp.value-d.elo),good=off<=150;box.firstChild.innerHTML='';el('h2',good?'Great guess!':'Not quite');el('p','The average rating was '+d.elo+'. You were '+off+' away.');el('button','Next game',null,()=>guess(good?score+1:0));el('button','Close',null,close)});el('button','Close',null,close)};
@@ -8894,6 +8894,55 @@ const m=document.getElementById('sMain');if(m){m.classList.add('tiles');m.queryS
 #sMain>button.tile:active{transform:translateY(3px);box-shadow:0 2px 0 #0009!important}
 #sMain>button.tile svg{stroke:#ffe3a1!important}
 </style>
+<style id="cn-rich">
+.rx{text-align:center;margin:6px 0 14px}
+.rx .vs{display:flex;justify-content:center;align-items:center;gap:18px;font:900 30px Impact,system-ui;color:#f2c75c}
+.rx .pl{display:grid;gap:4px;justify-items:center;font:700 12px system-ui;color:#fff}
+.rx svg.av{width:76px;height:76px}.rx .seek svg.av{animation:rxp 1s ease-in-out infinite alternate;border-radius:50%;box-shadow:0 0 0 6px #f2c75c33,0 0 0 14px #f2c75c14}
+@keyframes rxp{to{transform:scale(1.1);opacity:.6}}
+.rx .mini{max-width:230px;margin:auto}.rx .chips{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.rx .chips span{padding:6px 10px;border-radius:99px;background:#ffffff14;font:700 12px system-ui}
+.rxrow{display:flex!important;align-items:center;gap:10px;padding:10px;border-radius:14px;background:#ffffff10;border:1px solid #ffffff1c}
+#cnHub svg.av{width:40px;height:40px;flex:none}
+.rxbar{height:8px;border-radius:9px;background:#ffffff1c;overflow:hidden;width:90px}.rxbar i{display:block;height:100%;background:#f2c75c}
+.rxl{display:grid;gap:4px;margin:10px 0}.rxl div{margin:auto;padding:6px;border-radius:8px;font:800 12px system-ui;color:#111;text-align:center}
+.rxd{width:150px;height:150px;border-radius:50%;margin:8px auto;display:grid;place-items:center}.rxd b{width:104px;height:104px;border-radius:50%;background:#12162a;display:grid;place-items:center;font-size:24px}
+@media(prefers-reduced-motion:reduce){.rx svg.av{animation:none!important}}
+</style>
+<script id="cn-rich-js">
+(()=>{
+const V={p:1,n:3,b:3,r:5,q:9,k:0};
+window.cnBotGame=()=>{const elo=300+Math.round(Math.random()*34)*50,skill=Math.min(.92,elo/2200),g=new Chess(),moves=[];
+ while(!g.game_over()&&moves.length<70){const l=g.moves({verbose:true});let m=l[Math.random()*l.length|0];
+  if(Math.random()<skill){let best=-1e9;for(const x of l){g.move(x);let v=(x.captured?V[x.captured]:0)+(x.promotion?8:0)+(g.in_checkmate()?99:0)+Math.random()*.4;
+    const back=g.moves({verbose:true}).filter(r=>r.to===x.to);if(back.length)v-=V[x.piece];
+    if(/[de][45]/.test(x.to))v+=.5;if(moves.length<20&&/[nb]/.test(x.piece)&&/[18]/.test(x.from[1]))v+=.6;if(x.flags.match(/[kq]/))v+=1;if(moves.length<20&&/[kq]/.test(x.piece)&&!x.flags.match(/[kq]/))v-=1;
+    g.undo();if(v>best){best=v;m=x}}}
+  g.move(m);moves.push([m.from,m.to,m.promotion||null])}
+ return{moves,elo,bot:true}};
+const avatar=n=>{let h=7;for(const c of String(n))h=(h*31+c.charCodeAt(0))>>>0;const skin=['#ffe0c2','#e8b98c','#c68a5e','#8d5a3b'][h%4],hair=['#2b1b12','#6b3f1f','#d9a441','#1d1d24','#a8382c'][(h>>3)%5];
+ return '<svg class="av" viewBox="0 0 64 64"><circle cx="32" cy="32" r="32" fill="hsl('+h%360+' 55% 42%)"/><path d="M12 64c2-18 38-18 40 0z" fill="#1b1f2e"/><circle cx="32" cy="30" r="15" fill="'+skin+'"/><path d="M16 30C12 6 52 6 48 30'+(h&64?'C42 18 26 24 16 30z':'C46 14 18 14 16 30z')+'" fill="'+hair+'"/><circle cx="26" cy="31" r="2"/><circle cx="38" cy="31" r="2"/><path d="M26 38q6 5 12 0" fill="none" stroke="#3a1d14" stroke-width="2"/></svg>'};
+const me=()=>(window.NovaAuth&&NovaAuth.user&&NovaAuth.user.username)||'You';
+const node=html=>{const d=document.createElement('div');d.className='rx';d.innerHTML=html;return d};
+const player=(n,label,cls)=>'<div class="pl '+(cls||'')+'">'+avatar(n)+'<span></span></div>';
+function names(d,list){d.querySelectorAll('.pl span').forEach((s,i)=>s.textContent=list[i])}
+function decorate(){const h=document.querySelector('#cnHub>div');if(!h)return;const t=h.querySelector('h2');if(!t||t.dataset.rx)return;const title=t.textContent,ps=[...h.querySelectorAll(':scope>p')];
+ if(title==='Puzzle Battle'&&ps[0]&&/Finding/.test(ps[0].textContent)){t.dataset.rx=1;
+  const d=node('<div class="vs">'+player(me())+'VS'+player('mystery'+Date.now(),'','seek')+'</div><div class="mini"></div><div class="chips"><span>⏱ 90 seconds</span><span>♛ Mate in one</span><span>⚡ Most solved wins</span></div>');names(d,[me(),'Searching…']);ps[0].after(d);
+  const P=window.CN_PUZZLES;if(P)window.cnBoard(d.querySelector('.mini'),new Chess(P[Math.random()*P.length|0]+' - - 0 1'))}
+ else if(/^You \d+ · Them \d+/.test(title)){t.dataset.rx=1;const n=title.match(/\d+/g);const d=node('<div class="vs">'+[[me(),n[0]],['Rival',n[1]]].map(x=>'<div class="pl">'+avatar(x[0])+'<span></span><div class="rxbar"><i style="width:'+Math.min(100,x[1]*10)+'%"></i></div></div>').join('VS')+'</div>');names(d,[me(),'Rival']);t.after(d)}
+ else if(/leaderboard|^Season|^Live/.test(title)){const rows=ps.filter(p=>/^#\d+/.test(p.textContent)),live=[...h.querySelectorAll(':scope>button')].filter(b=>/ v /.test(b.textContent));
+  const empty=ps.find(p=>/No ranked|No season|Nobody/.test(p.textContent));if(!rows.length&&!live.length&&!empty)return;t.dataset.rx=1;
+  rows.forEach(p=>{const txt=p.textContent,r=+txt.slice(1).match(/\d+/)[0],name=txt.replace(/^#\d+\s+/,'').split(' · ')[0];p.className='rxrow';p.textContent=(['🥇','🥈','🥉'][r-1]||'#'+r)+' '+txt.replace(/^#\d+\s+/,'');p.insertAdjacentHTML('afterbegin',avatar(name))});
+  live.forEach(b=>b.insertAdjacentHTML('afterbegin',avatar(b.textContent)+' '));
+  if(/^Season/.test(title)){const L=[['♚ Grandmaster 2000+','#ff8d8d'],['♛ Master 1700+','#d6a6ff'],['♜ Diamond 1300+','#9ee7ff'],['♝ Platinum 1000+','#c8f3e4'],['♞ Gold 700+','#f2c75c'],['♟ Silver 400+','#d5d9e0'],['♟ Bronze','#d59a6a']];t.after(node('<div class="rxl">'+L.map((x,i)=>'<div style="width:'+(40+i*10)+'%;background:'+x[1]+'">'+x[0]+'</div>').join('')+'</div>'))}
+  if(empty){const d=node('<div class="vs">'+player('a')+player('b')+player('c')+'</div><div class="mini"></div>');names(d,['','','']);empty.after(d);window.cnBoard(d.querySelector('.mini'),new Chess())}}
+ else if(title==='My stats'){t.dataset.rx=1;const m=h.textContent.match(/W \/ D \/ L(\d+) \/ (\d+) \/ (\d+)/);if(!m){const d=node('<div class="mini"></div>');t.after(d);window.cnBoard(d.firstChild,new Chess());return}
+  const [w,dr,l]=m.slice(1).map(Number),n=w+dr+l;t.after(node('<div class="rxd" style="background:conic-gradient(#5fd38d 0 '+w/n*100+'%,#9aa0b5 0 '+(w+dr)/n*100+'%,#e0525f 0)"><b>'+Math.round(w/n*100)+'%</b></div><div class="chips"><span>🟢 Wins '+w+'</span><span>⚪ Draws '+dr+'</span><span>🔴 Losses '+l+'</span></div>'))}
+ else if(/You win|You lost|^Draw$|Great guess|Not quite/.test(title)){t.dataset.rx=1;t.after(node('<div style="font-size:90px">'+(/win|Great/.test(title)?'🏆':'♟️')+'</div><div class="vs">'+player(me())+'</div>'));names(h,[me()])}}
+new MutationObserver(decorate).observe(document.body,{childList:true,subtree:true});
+})();
+</script>
 </body>
 </html>
 
