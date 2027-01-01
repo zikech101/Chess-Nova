@@ -8658,6 +8658,167 @@ window.addEventListener('click',e=>{
 .sk .sk-pv .sp6{display:grid!important;grid-template-columns:repeat(3,1fr);justify-items:center;align-items:center;width:100%;gap:4px}
 .sk .sk-pv .sk-l{z-index:20;font-size:34px;pointer-events:none;filter:drop-shadow(0 2px 6px #000)}
 </style>
+<style id="cn-hub">
+#cnHub{position:fixed;inset:0;z-index:100000;background:#0b0d14;color:#eef;overflow-y:auto;padding:16px;font-family:system-ui,sans-serif}
+#cnHub>div{max-width:440px;margin:auto}
+#cnHub button{min-height:44px;margin:4px 0;padding:8px 12px;width:100%;border:1px solid #ffffff22;border-radius:12px;background:#1b1f2e;color:#eef;font-weight:700;text-align:left}
+#cnHub .row{display:flex;gap:8px}#cnHub .row button{text-align:center}
+#cnHub .bd{display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;margin:8px 0}
+#cnHub .bd i{display:grid;place-items:center;font-style:normal;font-size:min(9vw,40px);background:#787c86;color:#111;min-width:0;min-height:0}
+#cnHub .bd i.l{background:#d9dbe0}#cnHub .bd i.w{color:#fff;text-shadow:0 0 3px #000,0 0 3px #000}
+#cnHub .st{display:grid;grid-template-columns:1fr 1fr;gap:8px}#cnHub .st div{background:#1b1f2e;border-radius:12px;padding:10px}#cnHub .st b{display:block;font-size:22px;color:#f2c75c}
+</style>
+<script id="cn-hub-js">
+(()=>{
+const KEY='cnStats';
+const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))||[]}catch(e){return[]}};
+const LESSONS=[
+['Italian Game','e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3','Aim your bishop at f7, build slowly, then push d4. Common mistake: attacking before you castle.'],
+['Ruy Lopez','e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O Be7','Pressure the knight that guards e5. Keep the bishop: do not let it get trapped by b5 and c4.'],
+['Sicilian Defence','e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6','Black trades a side pawn for a centre pawn and plays on the c-file. Do not fall behind in development.'],
+['French Defence','e4 e6 d4 d5 e5 c5 c3 Nc6 Nf3','Black attacks the pawn chain with c5. Watch out for the light-squared bishop getting stuck.'],
+['Queen’s Gambit','d4 d5 c4 e6 Nc3 Nf6 Bg5 Be7','White offers a wing pawn to win the centre. As Black, do not cling to the c4 pawn if you take it.'],
+['King’s Indian','d4 Nf6 c4 g6 Nc3 Bg7 e4 d6 Nf3 O-O','Black lets White take the centre, then hits back with e5 or c5.'],
+['London System','d4 d5 Nf3 Nf6 Bf4 e6 e3 c5 c3','A solid setup: bishop out before e3. Watch for Qb6 hitting b2.'],
+['Endgame: opposition','Ke6 Kd8 Kf7 Kd7 e5 Kd8 e6','Get your king in front of your pawn and clear its path.','4k3/8/8/4K3/4P3/8/8/8 w - - 0 1'],
+['Endgame: rook mate','Rh8#','With the kings facing each other, a rook check on the back rank is mate.','4k3/8/4K3/8/8/8/8/7R w - - 0 1']];
+const G={k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'};
+let box;
+function show(html){if(!box){box=document.createElement('div');box.id='cnHub';document.body.appendChild(box)}box.innerHTML='<div>'+html+'</div>';box.scrollTop=0}
+const close=()=>{if(box){box.remove();box=null}};
+function btn(t,fn,par){const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=fn;(par||box.firstChild).appendChild(b);return b}
+function menu(){show('<h2>Learn &amp; Stats</h2>');btn('📖 Openings and endgames',list);btn('📊 My stats',stats);btn('⚖ Odds chess',odds);btn('Close',close)}
+function list(){show('<h2>Lessons</h2>');LESSONS.forEach(l=>btn(l[0],()=>lesson(l,0)));btn('‹ Back',menu)}
+function lesson(l,n){const m=l[1].split(' '),g=l[3]?new Chess(l[3]):new Chess();m.slice(0,n).forEach(x=>g.move(x));
+ show('<h2></h2><div class="bd">'+g.board().map((r,y)=>r.map((p,x)=>'<i class="'+((x+y)%2?'':'l ')+(p&&p.color==='w'?'w':'')+'">'+(p?G[p.type]+'\uFE0E':'')+'</i>').join('')).join('')+'</div><p><b>'+(n?'Move: '+m[n-1]:'Start')+'</b></p><p>'+l[2]+'</p><div class="row"></div>');
+ box.querySelector('h2').textContent=l[0];const row=box.querySelector('.row');
+ btn('‹ Prev',()=>lesson(l,Math.max(0,n-1)),row);btn('Next ›',()=>lesson(l,Math.min(m.length,n+1)),row);btn('All lessons',list)}
+function stats(){const a=load(),n=a.length,c=r=>a.filter(x=>x.r===r).length,pc=f=>{const s=a.filter(f);return s.length?Math.round(s.filter(x=>x.r==='W').length*100/s.length)+'%':'–'};
+ let streak=0;for(let i=n-1;i>=0&&a[i].r==='W';i--)streak++;
+ show('<h2>My stats</h2>'+(n?'<div class="st">'+[['Games',n],['Win rate',pc(()=>true)],['W / D / L',c('W')+' / '+c('D')+' / '+c('L')],['Win streak',streak],['As White',pc(x=>x.c==='w')],['As Black',pc(x=>x.c==='b')],['Average moves',Math.round(a.reduce((s,x)=>s+x.m,0)/n)]].map(x=>'<div>'+x[0]+'<b>'+x[1]+'</b></div>').join('')+'</div>':'<p>Finish a game against the computer and it will show up here.</p>'));
+ if(n){btn('Copy last game (PGN)',e=>{const b=e.target;navigator.clipboard.writeText(a[n-1].pgn).then(()=>b.textContent='Copied',()=>b.textContent='Could not copy')})}
+ btn('‹ Back',menu)}
+function odds(){show('<h2>Odds chess</h2><p>The computer starts without a piece. Uses your current Computer settings.</p>');
+ [['Without its queen','d',8],['Without a rook','a',8],['Without a knight','b',8]].forEach(o=>btn(o[0],()=>{close();document.getElementById('mStart').click();
+  const bot=human==='w'?'b':'w',sq=o[1]+(bot==='b'?8:1),f=game.fen().split(' ');
+  const t=new Chess(game.fen());t.remove(sq);const p=t.fen().split(' ');
+  if(o[1]==='a')f[2]=f[2].replace(bot==='b'?'q':'Q','')||'-';
+  p[2]=f[2];game.load(p.join(' '));render()}));
+ btn('‹ Back',menu)}
+const old=window.showResult;
+if(old)window.showResult=function(title,text,won){try{if(mode==='computer'&&game.history().length){const a=load();a.push({r:/draw/i.test(title)?'D':won?'W':'L',c:human,m:Math.ceil(game.history().length/2),pgn:game.pgn()});localStorage.setItem(KEY,JSON.stringify(a.slice(-100)))}}catch(e){}return old.apply(this,arguments)};
+const two=document.getElementById('mTwo');
+if(two){const b=document.createElement('button');b.type='button';b.className='b3d';b.id='mHub';b.textContent='📚 Learn & Stats';b.onclick=menu;two.after(b)}
+})();
+</script>
+<script id="cn-online-js">
+(()=>{
+const P=['6k1/5ppp/8/8/8/8/8/R5K1 w','7k/8/6K1/8/8/8/8/Q7 w','r5k1/8/8/8/8/8/5PPP/6K1 b','6rk/6pp/7N/8/8/8/8/6K1 w','r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w','rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b','k7/8/1K6/8/8/8/8/7R w','7k/R7/8/8/8/8/8/1R4K1 w','k7/2Q5/2K5/8/8/8/8/8 w','6k1/8/6K1/8/8/8/8/3R4 w'];
+window.CN_PUZZLES=P;
+const G={k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'};
+let box,timer,gen=0;
+const api=(f,a)=>window.NovaAuth.rpc(f,a||{});
+const stop=()=>{gen++;clearTimeout(timer)};
+const close=()=>{stop();box&&box.remove();box=null};
+function el(tag,text,par,fn){const e=document.createElement(tag);if(text!=null)e.textContent=text;if(fn){e.type='button';e.onclick=fn}(par||box.firstChild).appendChild(e);return e}
+function page(title){stop();if(!box){box=document.createElement('div');box.id='cnHub';document.body.appendChild(box)}box.innerHTML='<div></div>';el('h2',title);return gen}
+function fail(g,e){if(g===gen){el('p','Could not load. Check you are signed in and the SQL has been run. ('+e.message+')');el('button','‹ Back',null,menu)}}
+function menu(){page('Nova Online');
+ if(!window.NovaAuth||!NovaAuth.user){el('p','Sign in to use online features.');el('button','Close',null,close);return}
+ el('button','🏆 Leaderboards',null,()=>board('blitz'));el('button','🎖 Season and divisions',null,season);el('button','👁 Watch live games',null,live);el('button','⚔ Puzzle Battle',null,battle);el('button','Close',null,close)}
+const line=(x,unit)=>el('p','#'+x[0]+'  '+x[1]+' · '+x[2]+' '+unit+' · '+x[3]+' games');
+async function board(c){const g=page(c[0].toUpperCase()+c.slice(1)+' leaderboard');['bullet','blitz','rapid'].forEach(k=>el('button',k,null,()=>board(k)));
+ try{const d=await api('nova_leaderboard',{p_cat:c});if(g!==gen)return;d.top.forEach(x=>line(x,'rating'));if(!d.top.length)el('p','No ranked players yet.');if(d.me){el('h3','You');line(d.me,'rating')}el('button','‹ Back',null,menu)}catch(e){fail(g,e)}}
+async function season(){const g=page('Season: '+new Date().toLocaleString('en-GB',{month:'long',year:'numeric',timeZone:'UTC'}));
+ try{const d=await api('nova_season');if(g!==gen)return;
+ const D=[['Grandmaster',2000],['Master',1700],['Diamond',1300],['Platinum',1000],['Gold',700],['Silver',400],['Bronze',0]],v=D.find(x=>d.best>=x[1]);
+ el('h3','Your division: '+v[0]);el('p','Based on your best rating ('+d.best+'). Season points: win 10, draw 4, loss 1, in rated games of 10+ moves.');
+ d.top.forEach(x=>line(x,'points'));if(!d.top.length)el('p','No season games yet.');if(d.me){el('h3','You');line(d.me,'points')}el('button','‹ Back',null,menu)}catch(e){fail(g,e)}}
+function draw(ch,tap,sel){const d=el('div');d.className='bd';ch.board().forEach((r,y)=>r.forEach((p,x)=>{const s='abcdefgh'[x]+(8-y),i=el('i',p?G[p.type]+'\uFE0E':'',d);i.className=((x+y)%2?'':'l ')+(p&&p.color==='w'?'w':'');i.dataset.s=s;if(s===sel)i.style.outline='3px solid #f2c75c';if(tap)i.onclick=()=>tap(s)}))}
+async function live(){const g=page('Live games');
+ try{const a=await api('nova_live_list');if(g!==gen)return;a.forEach(x=>el('button',x.w+' ('+x.wr+') v '+x.b+' ('+x.br+') · '+x.cat,null,()=>watch(x)));if(!a.length)el('p','Nobody is playing right now.');el('button','Refresh',null,live);el('button','‹ Back',null,menu)}catch(e){fail(g,e)}}
+function watch(x){const g=page(x.w+' v '+x.b);const tick=async()=>{try{const d=await api('nova_watch',{p_gid:x.id});if(g!==gen)return;
+ const ch=new Chess();d.moves.forEach(m=>ch.move({from:m[0],to:m[1],promotion:m[2]||undefined}));
+ box.firstChild.innerHTML='';el('h2',x.w+' v '+x.b);draw(ch);el('p',d.done?'Result: '+d.result:'Live, shown 2 half-moves late. '+ch.history().slice(-6).join(' '));el('button','‹ Back',null,live);
+ if(!d.done)timer=setTimeout(tick,2000)}catch(e){fail(g,e)}};tick()}
+async function battle(){const g=page('Puzzle Battle');el('p','Finding an opponent…');el('button','Cancel',null,menu);
+ try{const id=await api('nova_battle_join');let score=0,at=id%P.length,sel=null,ch=null,started=false,last={};
+ const paint=()=>{box.firstChild.innerHTML='';el('h2','You '+score+' · Them '+last.them);el('p',Math.max(0,Math.ceil(last.left_s))+'s · Find mate in one ('+(ch.turn()==='w'?'White':'Black')+')');draw(ch,tap,sel);el('button','Skip',null,()=>{next();paint()});el('button','Leave',null,menu)};
+ const next=()=>{at=(at+1)%P.length;sel=null;ch=new Chess(P[at]+' - - 0 1')};
+ const tap=s=>{const p=ch.get(s);if(p&&p.color===ch.turn())sel=s;else if(sel){const t=new Chess(ch.fen());if(t.move({from:sel,to:s,promotion:'q'})&&t.in_checkmate()){score++;next()}else sel=null}paint()};
+ const tick=async()=>{try{const d=await api('nova_battle_state',{p_id:id,p_score:score});if(g!==gen||!d)return;last=d;
+  if(!d.waiting){if(d.left_s<=-3){page(d.me>d.them?'You win!':d.me<d.them?'You lost':'Draw');el('p',d.me+' - '+d.them);el('button','Play again',null,battle);el('button','‹ Back',null,menu);return}
+   if(d.in_s<=0){if(!started){started=true;next()}paint()}}
+  timer=setTimeout(tick,1000)}catch(e){fail(g,e)}};tick()}catch(e){fail(g,e)}}
+const hub=document.getElementById('mHub');
+if(hub){const b=document.createElement('button');b.type='button';b.className='b3d';b.id='mOnlineHub';b.textContent='🏆 Nova Online';b.onclick=menu;hub.after(b)}
+})();
+</script>
+<style id="cn-extra">
+#cnHome .art{position:relative;overflow:hidden;display:block;width:100%;min-height:104px;margin:0 0 8px;padding:14px 110px 14px 14px;border:0;border-radius:16px;text-align:left;color:#fff;background:radial-gradient(circle at 82% 30%,#a3202f,#1a0b12 55%,#07080c);font:900 21px/1.05 Impact,system-ui,sans-serif;text-transform:uppercase}
+#cnHome .art i{position:absolute;right:2px;top:-6px;font-style:normal;font-size:104px;transform:rotate(12deg);text-shadow:0 0 18px #ff4d5e,6px 8px 0 #000}
+#cnHome .art small{display:block;margin-top:6px;font:600 13px system-ui;text-transform:none;color:#ffd479}
+#cnMoment{position:fixed;inset:0;z-index:100002;display:grid;place-items:center;pointer-events:none;background:radial-gradient(#0000 25%,#000c);animation:cnm 1.8s forwards}
+#cnMoment b{font:900 min(13vw,76px) Impact,system-ui,sans-serif;color:#fff;text-shadow:0 0 24px #f2c75c,4px 5px 0 #000;transform:rotate(-5deg);animation:cnz .45s cubic-bezier(.2,1.6,.4,1)}
+@keyframes cnz{from{transform:scale(3) rotate(-14deg);opacity:0}}@keyframes cnm{75%{opacity:1}to{opacity:0}}
+@media(prefers-reduced-motion:reduce){#cnMoment b{animation:none}}
+</style>
+<script id="cn-extra-js">
+(()=>{
+const G={k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'},V={p:1,n:3,b:3,r:5,q:9,k:0};
+const games=()=>{try{return JSON.parse(localStorage.getItem('cnStats'))||[]}catch(e){return[]}};
+let box,job=0;
+const close=()=>{job++;box&&box.remove();box=null};
+function el(tag,text,par,fn){const e=document.createElement(tag);if(text!=null)e.textContent=text;if(fn){e.type='button';e.onclick=fn}(par||box.firstChild).appendChild(e);return e}
+function page(t){job++;if(!box){box=document.createElement('div');box.id='cnHub';document.body.appendChild(box)}box.innerHTML='<div></div>';el('h2',t);return job}
+function draw(ch,tap,sel){const d=el('div');d.className='bd';ch.board().forEach((r,y)=>r.forEach((p,x)=>{const s='abcdefgh'[x]+(8-y),i=el('i',p?G[p.type]+'\uFE0E':'',d);i.className=((x+y)%2?'':'l ')+(p&&p.color==='w'?'w':'');if(s===sel)i.style.outline='3px solid #f2c75c';if(tap)i.onclick=()=>tap(s)}))}
+const mat=(ch,c)=>ch.board().flat().reduce((s,p)=>p?s+(p.color===c?V[p.type]:-V[p.type]):s,0);
+// material search: score for the side to move, following captures
+function quiet(ch,a,b,d){if(ch.in_checkmate())return -100;const s=mat(ch,ch.turn());if(s>=b||d>3)return s;a=Math.max(a,s);
+ for(const m of ch.moves({verbose:true})){if(!m.captured)continue;ch.move(m);const v=-quiet(ch,-b,-a,d+1);ch.undo();if(v>=b)return v;a=Math.max(a,v)}return a}
+const value=(ch,m)=>{ch.move(m);let v;if(ch.in_checkmate())v=100;else{let worst=-1000;for(const r of ch.moves({verbose:true})){ch.move(r);worst=Math.max(worst,-quiet(ch,-1000,1000,0));ch.undo()}v=worst===-1000?0:-worst}ch.undo();return v};
+async function trainer(){const id=page('Mistake trainer');const msg=el('p','Checking your recent games…');el('button','Close',null,close);
+ const found=[];
+ for(const g of games().slice(-5).reverse()){const full=new Chess();if(!full.load_pgn(g.pgn))continue;const hist=full.history({verbose:true});
+  const start=(g.pgn.match(/\[FEN "([^"]+)"/)||[])[1],ch=start?new Chess(start):new Chess();
+  for(const h of hist){if(ch.turn()===g.c&&found.length<5){await new Promise(r=>setTimeout(r));if(id!==job)return;
+     const played=value(ch,h.san);let best=-1000,bm;for(const m of ch.moves()){const v=value(ch,m);if(v>best){best=v;bm=m}}
+     if(best-played>=2)found.push({fen:ch.fen(),played:h.san,best:bm,score:best})}
+   ch.move(h.san)}
+  if(found.length>=5)break}
+ if(!found.length){msg.textContent=games().length?'No big material mistakes found in your last 5 games.':'Play a game against the computer first.';return}
+ solve(found,0)}
+function solve(list,n,sel,note){page('Mistake '+(n+1)+' of '+list.length);const x=list[n],ch=new Chess(x.fen);
+ el('p',(ch.turn()==='w'?'White':'Black')+' to move. You played '+x.played+'. Find something better.');
+ draw(ch,s=>{const p=ch.get(s);if(p&&p.color===ch.turn())return solve(list,n,s);if(!sel)return;const m=ch.move({from:sel,to:s,promotion:'q'});if(!m)return;ch.undo();
+  solve(list,n,null,value(ch,m.san)>=x.score-.5?'✅ '+m.san+' works!':'❌ '+m.san+' is not enough. Try again.')},sel);
+ if(note)el('p',note);el('button','Show answer',null,()=>solve(list,n,null,'One good move: '+x.best));
+ if(n+1<list.length)el('button','Next ›',null,()=>solve(list,n+1));el('button','Close',null,close)}
+async function guess(score=0){const id=page('Guess the Elo');
+ try{const d=await window.NovaAuth.rpc('nova_guess',{});if(id!==job)return;if(!d){el('p','No finished rated games of 10+ moves yet.');el('button','Close',null,close);return}
+  const final=new Chess();d.moves.forEach(m=>final.move({from:m[0],to:m[1],promotion:m[2]||undefined}));const h=final.history();
+  const view=n=>{box.firstChild.innerHTML='';el('h2','Guess the Elo · streak '+score);const c=new Chess();h.slice(0,n).forEach(m=>c.move(m));draw(c);el('p','Move '+n+' of '+h.length+(n?': '+h[n-1]:''));
+   const row=el('div');row.className='row';el('button','‹',row,()=>view(Math.max(0,n-1)));el('button','›',row,()=>view(Math.min(h.length,n+1)));
+   const inp=el('input');inp.type='number';inp.placeholder='Your rating guess';inp.style.cssText='width:100%;min-height:44px;font-size:16px';
+   el('button','Guess',null,()=>{if(!inp.value)return;const off=Math.abs(inp.value-d.elo),good=off<=150;box.firstChild.innerHTML='';el('h2',good?'Great guess!':'Not quite');el('p','The average rating was '+d.elo+'. You were '+off+' away.');el('button','Next game',null,()=>guess(good?score+1:0));el('button','Close',null,close)});el('button','Close',null,close)};
+  view(0)}catch(e){if(id===job){el('p','Sign in and run guess_elo.sql first.');el('button','Close',null,close)}}}
+function home(){const main=document.getElementById('sMain');if(!main)return;let h=document.getElementById('cnHome');if(!h){h=document.createElement('div');h.id='cnHome';main.prepend(h)}h.innerHTML='';
+ const a=games(),lost=a.length>=3&&a.slice(-3).every(x=>x.r==='L'),won=a.length>=3&&a.slice(-3).every(x=>x.r==='W');
+ const card=(icon,title,sub,fn)=>{const b=el('button',null,h,fn);b.className='art';el('i',icon+'\uFE0E',b);el('span',title,b);el('small',sub,b)};
+ if(lost)card('♚','Bounce back','Three losses in a row. Train your mistakes.',trainer);
+ else if(won)card('♛','You’re on fire','Three wins in a row. Test your eye.',()=>guess());
+ else if(a.length)card('♞','Can you find this move?','Replay your own mistakes.',trainer);
+ else card('♜','Guess the Elo','How strong are these players?',()=>guess())}
+function moment(text){const d=document.createElement('div');d.id='cnMoment';const b=document.createElement('b');b.textContent=text;d.appendChild(b);document.body.appendChild(d);setTimeout(()=>d.remove(),1800)}
+const old=window.showResult;
+if(old)window.showResult=function(title,text,won){const r=old.apply(this,arguments);try{if(won){const h=game.history({verbose:true}),c=mode==='computer'?human:(h.length&&h[h.length-1].color);
+   let diff=0,low=0;h.forEach(m=>{if(m.captured)diff+=(m.color===c?1:-1)*V[m.captured];if(m.promotion)diff+=(m.color===c?1:-1)*(V[m.promotion]-1);low=Math.min(low,diff)});
+   if(low<=-5)moment('WHAT A COMEBACK!');else if(/checkmate/i.test(title))moment(h.length<=30?'LIGHTNING MATE!':'CHECKMATE!')}home()}catch(e){}return r};
+const hub=document.getElementById('mHub');
+if(hub){const mk=(t,f)=>{const b=document.createElement('button');b.type='button';b.className='b3d';b.textContent=t;b.onclick=f;hub.after(b)};mk('🎯 Guess the Elo',()=>guess());mk('🔁 Mistake trainer',trainer)}
+home();
+})();
+</script>
 </body>
 </html>
 
